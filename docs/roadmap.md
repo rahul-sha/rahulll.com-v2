@@ -1,14 +1,16 @@
 # Roadmap: rahulll.com
 
-- **Updated:** 2026-11-26
+- **Updated:** 2026-12-01
 
 Bugs and smaller fixes live in the [bug and feedback tracker](https://claude.ai/artifact/KwDVECNhoHBfrKq3VZ3JaR). This page holds the bigger pieces of work and the order they come in.
 
 ## Now
 Being built this week or next. At most three items.
+Name the work, not the state of its pull request ("awaiting merge", "this pull request"): the pull request that finishes an item moves it to Done recently, with the date.
 - Fill in the missing Hello and Resume facts (email address, "Open to" line, internship line): they are the first things a visitor reads. Waiting on Rahul for the wording.
 - Years and results for the three projects still missing them: a year for From CAD to the machine, and a year and a result for the desk mount and the thermometer. Engineering is the heart of the site.
-- Question for Rahul: is this the right order, or should the phone fixes below come first?
+
+Question for Rahul: is this the right order, or should the phone fixes below come first?
 
 ## Next
 Agreed and waiting for a slot.
@@ -27,8 +29,9 @@ Ideas worth keeping, not yet agreed.
 - Question for Rahul: should light mode follow the visitor's system, or stay dark with Rahul's rice?
 
 ## Done recently
+- 2026-12-01: Cartographer updated to 0.37.2.
 - 2026-11-26: the site version shows in About as a drawing revision block, and `npm run check:version` fails a pull request that changes what visitors see without raising it (PR #36).
-- 2026-11-26: Cartographer updated to 0.35.1.
+- 2026-11-26: Cartographer updated to 0.35.1 (PR #35).
 - 2026-11-23: an editor at `/admin` (Sveltia CMS) with a form for every kind of content; a save commits to `main` and the site rebuilds.
 - 2026-11-23: bracketed notes are hidden from visitors and listed by `npm test`, the first step of the finish-off plan (admin page next).
 - 2026-11-23: full check-up; the docs-only preview skip now compares the whole push, and the design system file, README, and `CLAUDE.md` are brought up to date. Light mode in Rahul's rice reaches 4.5:1 contrast, and phone tap areas are at least 44 px tall.

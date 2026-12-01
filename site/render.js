@@ -112,16 +112,18 @@ const dockWord = (p) => p.short || p.title.split(/[\s,:]+/)[0];
 const projSpec = (p) => ({ key: "proj-" + p.id, title: p.title, icon: ICON.work, accent: CATS[p.cat].hue, width: 0, kind: "project", dockLabel: dockWord(p), render: renderProject2, arg: p });
 
 /* Resume: one outcome line per job, and a download button in place of skill bars */
-function renderResume2(b) {
+function renderResume2(b, api) {
   const tl = (rows) => rows.map(([d, t, o, x]) => `<li><span class="r-d">${d}</span><strong>${t}</strong><span class="r-o">${o}</span>${x ? `<span class="r-x">${x}</span>` : ""}</li>`).join("");
   b.innerHTML = `<div class="resume">
     <p class="kicker">Resume</p><h2>Engineer, designer, maker.</h2>
     <p class="r-dl"><a class="btn" href="site/resume.pdf" download="${esc(ME.name.replace(/\s+/g, "-"))}-resume.pdf">${ICON.resume} Download PDF</a><span>Built from resume.md</span></p>
     <h3>Experience</h3><ol class="r-tl">${tl(JOBS)}</ol>
+    ${RESUME.projects.length ? `<h3>Projects</h3>${RESUME.note ? `<p class="r-pn">${esc(RESUME.note)}</p>` : ""}<ul class="sk-beyond r-proj">${RESUME.projects.map(([n, l, o]) => o ? `<li><button type="button" data-app="${esc(o)}"><b>${esc(n)}</b><span>${esc(l)}</span><i aria-hidden="true">Open ${ICON.fwd}</i></button></li>` : `<li><div><b>${esc(n)}</b><span>${esc(l)}</span></div></li>`).join("")}</ul>` : ""}
     <h3>Education</h3><ol class="r-tl">${tl(STUDY)}</ol>
     <h3>Tools</h3><p class="r-tools2">${TOOLS.map(([n]) => `<i>${n}</i>`).join("")}</p>
     <p class="hint">Skills are shown as proof in the Skills window, one click to the left.</p>
   </div>`;
+  b.addEventListener("click", (e) => { const a = e.target.closest("[data-app]"); if (a && api) api.open(a.dataset.app); });
 }
 
 /* Off the clock */

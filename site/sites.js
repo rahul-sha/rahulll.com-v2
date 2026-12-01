@@ -51,6 +51,12 @@ const STANDIN = {
       <div class="cs-mac">${[["Protein", 72], ["Carbs", 54], ["Fat", 40], ["Fibre", 63]].map(([n, v]) => `<div><span style="height:${v}%"></span><b>${n}</b></div>`).join("")}</div>
       <div class="cs-cards">${["Overnight oats", "Chicken rice bowl", "Greek yoghurt"].map((n) => `<div><span></span><b>${n}</b><small>[kcal] · [protein]</small></div>`).join("")}</div>
       <p>Sample screen: the app sits behind a password, so this is a drawing of the Today page.</p></div></div></div>`,
+  /* a sketch of the dashboard's Overview page; the screenshot replaces it once content/sites/cartographer.md names one */
+  cartographer: () => `<div class="s-cg">
+    <nav><b>Cartographer</b><span>${["Overview", "Projects", "Reviews", "Rules"].map((n, i) => `<i class="${i ? "" : "on"}">${n}</i>`).join("")}</span></nav>
+    <div class="cg-stats">${[["10", "projects"], ["7", "agent roles"], ["17", "skills"]].map(([v, n]) => `<div><b>${v}</b><span>${n}</span></div>`).join("")}</div>
+    <div class="cg-rows">${["rahulll.com", "Grid Walk", "The Aperture", "Chop Shop", "aanchalll.com", "Mango Chutney"].map((n, i) => `<div><i class="cg-d${i % 3}"></i><b>${n}</b><span></span><span></span></div>`).join("")}</div>
+    <p class="cg-src">Sample layout. A screenshot of the Overview page goes here.</p></div>`,
 };
 
 /* the stand-ins are drawings of other sites, so their nav, header, and aside are not landmarks of this page */
@@ -117,7 +123,8 @@ function renderHub(b, api) {
   const prints = PRINTS.filter((p) => p.img), printer = PRINTER;
   const pos = [[5, 8, -4], [36, 5, 3], [66, 10, -2], [20, 42, 2]];
   const dash = HOME.filter((h) => h.img);
-  const [s0, ...rest] = SITES, last = rest.length > 2 ? rest.pop() : null;
+  /* an odd number of smaller site tiles leaves a gap in the board, so the last one goes wide; an even number fills its rows */
+  const [s0, ...rest] = SITES, last = rest.length % 2 ? rest.pop() : null;
   const tiles = [
     s0 && site(s0, "w2 h2"),
     `<button type="button" class="bt bph w2" data-app="home" style="${hueStyle(apps.home.accent)}">${shot(dash[0] && dash[0].img)}${pill("Smart home")}<b class="t">${esc(HOME_PAGE.heading)}</b><span class="s2">${dash.length} Home Assistant dashboards</span></button>`,
@@ -128,7 +135,7 @@ function renderHub(b, api) {
     `<button type="button" class="bt gm1 w2" data-app="gaming" style="${hueStyle(apps.gaming.accent)}">${pill("Gaming")}<b class="t">Controller in hand</b><span class="s2">${esc(GAMES.kit.slice(0, 2).join(" and "))}</span><span class="deck" aria-hidden="true"><span class="stick"></span><span class="scr">${GAMES.library ? `<small>On Steam</small>${esc(String(GAMES.library.games))} games` : `<small>Now playing</small>${esc(GAMES.now[0] || "[Game]")}`}</span><span class="stick"></span></span></button>`,
   ].filter(Boolean).join("");
   b.innerHTML = `<div class="hb"><p class="kicker">Off the clock</p><h2>What I do when the laptop closes</h2>
-    <p class="lede">Websites I built with Claude, a smart flat, a small NAS, things printed at home, and games. Each tile opens its own window beside this one.</p>
+    <p class="lede">Websites and tools I built with Claude, a smart flat, a small NAS, things printed at home, and games. Each tile opens its own window beside this one.</p>
     <div class="bn">${tiles}</div></div>`;
   b.querySelector(".bn").addEventListener("click", (e) => {
     const t = e.target.closest(".bt"); if (!t) return;

@@ -218,6 +218,17 @@ collections:
               - { name: title, label: Title, widget: string }
               - { name: place, label: Place, widget: string }
               - { name: line, label: One line, widget: text, required: false, hint: The outcome of the job or the course in one line. }
+          - { name: projects_note, label: Projects note, widget: string, required: false, hint: "One line above the Projects list, such as when the work started." }
+          - name: projects
+            label: Projects
+            label_singular: project
+            widget: list
+            required: false
+            summary: "{{name}}"
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: line, label: One line, widget: string }
+              - { name: opens, label: Opens, widget: string, required: false, hint: "The window it opens: site- and the site's file name, such as site-gridwalk, or prints, homelab, or gaming." }
           - { <<: *timeline, name: study, label: Education, label_singular: course }
           - name: tools
             label: Tools

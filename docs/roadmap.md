@@ -10,8 +10,6 @@ Name the work, not the state of its pull request ("awaiting merge", "this pull r
 - Fill in the missing Hello and Resume facts (email address, "Open to" line, internship line): they are the first things a visitor reads. Waiting on Rahul for the wording.
 - Years and results for the three projects still missing them: a year for From CAD to the machine, and a year and a result for the desk mount and the thermometer. Engineering is the heart of the site.
 
-Question for Rahul: is this the right order, or should the phone fixes below come first?
-
 ## Next
 Agreed and waiting for a slot.
 - Phone fixes from the tracker: the pinned Guide covers the lower third of About on first visit, and landscape phones (844 x 390) get the desktop layout.
@@ -50,3 +48,4 @@ Ideas worth keeping, not yet agreed.
 - 2026-10-30: desktop and content first, phone layout after.
 - 2026-10-31: three workspaces, since four felt thin.
 - 2026-11-07: only docs, not content Markdown, skip Vercel previews, so new projects and prints still get a preview.
+- 2026-12-01: content jobs stay in Now ahead of the phone fixes, since they are what every visitor reads first.

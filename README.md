@@ -63,7 +63,7 @@ content/        Everything you edit. Markdown files with a short header, images 
   prints/       One folder per 3D print (index.md + render + photos).
   sites/        One .md per live site, shown as tiles on the Off the clock hub.
   about/        index.md (name, role, headline, links) + portrait.
-  resume.md     Jobs, study, tools. The build also makes the PDF from it.
+  resume.md     Jobs, projects, study, tools. The build also makes the PDF from it.
   skills.md, homelab.md, home/index.md, gaming.md (Steam link and showcase), prints.md (MakerWorld link and note)
 site/           The desk itself: engine (windows, workspaces, overview), shell, styles.
 build/build.js  Reads content/, resizes images to WebP, writes dist/.
@@ -102,7 +102,7 @@ By hand, without the editor:
 3. Fill in the header fields and write the body in Markdown. Put the render or photo next to it and name it in the header.
 4. Commit on a branch (never straight to `main`, which is live) and open a pull request. The build check on the pull request tells you if a field is missing, and Vercel posts a preview link. When you merge into `main`, Vercel builds and deploys it.
 
-To update the resume, edit `content/resume.md`. The PDF on the site is generated from it on every build.
+To update the resume, edit `content/resume.md`. The PDF on the site is generated from it on every build. Each line in its Projects list opens a window on the site: `opens` names it, such as `site-gridwalk` for a site in `content/sites/`, and the check fails if that window does not exist.
 
 The picture shown when someone shares a link to the site is `content/about/og.jpg`. If you change your name, role, or portrait in `content/about/index.md`, run `npm run og` to redraw it, then commit the new image.
 

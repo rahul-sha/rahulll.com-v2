@@ -46,7 +46,7 @@ beyond:
     line: The Aperture, 48 photos and counting
     opens: site-aperture
   - name: Linux
-    line: CachyOS with niri and Noctalia; this desk is modelled on that setup
+    line: CachyOS with MangoWM; this desk is modelled on my earlier niri setup
     opens: homelab
   - name: 3D printing
     line: Bambu Lab A1 since December 2024

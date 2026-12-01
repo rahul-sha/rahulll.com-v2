@@ -13,9 +13,9 @@ const saveD = () => { try { localStorage.setItem("desk-a", JSON.stringify(D)); }
 const HINTS = {
   about: ["About", `Who I am in three lines. The ${inWords(Object.keys(CATS).length)} coloured buttons jump to projects at that stage. Press <kbd>L</kbd> for Skills.`],
   skills: ["Skills", "Every skill names the work that proves it. Click a project name to open it beside this window."],
-  resume: ["Resume", "Jobs and study in one column. The PDF button downloads the same thing for printing."],
+  resume: ["Resume", "Jobs, projects, and study in one column. Each project opens its own window, and the PDF button downloads the same thing for printing."],
   projects: ["Projects", `Start with the ${inWords(FLAGSHIPS.length)} tiles under <b>Start here</b>. Each project opens as its own window, right next to this one.`],
-  sites: ["Off the clock", `Everything outside work on one board: ${inWords(SITES.length)} websites, the smart home, the homelab, 3D prints, and gaming. Click a tile to open its window beside this one.`],
+  sites: ["Off the clock", `Everything outside work on one board: ${inWords(SITES.length)} things built with Claude, the smart home, the homelab, 3D prints, and gaming. Click a tile to open its window beside this one.`],
   home: ["Smart home", "Screenshots of the real Home Assistant dashboards. Pick a tile to switch, or click the picture to see it full size."],
   homelab: ["Homelab", "The services behind the sites, all on one NAS at home."],
   prints: ["3D prints", `Parts printed at home on a ${PRINTER}. Click a card for the full story; the MakerWorld link opens the shared model.`],

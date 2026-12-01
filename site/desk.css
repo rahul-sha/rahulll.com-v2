@@ -193,6 +193,12 @@
 .sk-beyond button { width: 100%; display: grid; gap: 1px; padding: 8px 12px; border-radius: calc(var(--r) * .6); border: 0; background: var(--surf2); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .sk-beyond button:hover { background: color-mix(in srgb, var(--a2) 18%, var(--surf2)); }
 .sk-beyond b { font-size: 14px; } .sk-beyond span { font-size: 13px; color: var(--mute); }
+.r-pn { margin: 0 0 8px; font-size: 13px; color: var(--mute); }
+.r-proj button { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; } .r-proj button > :not(i) { grid-column: 1; }
+.r-proj button i { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: inline-flex; align-items: center; gap: 4px; font: 600 12px var(--ui); font-style: normal; color: var(--a2-ink); }
+.r-proj button i svg { width: 12px; height: 12px; }
+.r-proj div { display: grid; gap: 1px; padding: 8px 12px; border-radius: calc(var(--r) * .6); background: var(--surf2); }
+.r-proj button:focus-visible { outline: 2px solid var(--a2); outline-offset: 2px; }
 .p-h { margin: 18px 0 8px; }
 .p-lead { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .p-flag .p-tile { outline: 2px solid var(--accent); outline-offset: -2px; }

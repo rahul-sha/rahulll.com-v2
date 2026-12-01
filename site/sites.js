@@ -51,12 +51,6 @@ const STANDIN = {
       <div class="cs-mac">${[["Protein", 72], ["Carbs", 54], ["Fat", 40], ["Fibre", 63]].map(([n, v]) => `<div><span style="height:${v}%"></span><b>${n}</b></div>`).join("")}</div>
       <div class="cs-cards">${["Overnight oats", "Chicken rice bowl", "Greek yoghurt"].map((n) => `<div><span></span><b>${n}</b><small>[kcal] · [protein]</small></div>`).join("")}</div>
       <p>Sample screen: the app sits behind a password, so this is a drawing of the Today page.</p></div></div></div>`,
-  /* a sketch of the dashboard's Overview page; the screenshot replaces it once content/sites/cartographer.md names one */
-  cartographer: () => `<div class="s-cg">
-    <nav><b>Cartographer</b><span>${["Overview", "Projects", "Reviews", "Rules"].map((n, i) => `<i class="${i ? "" : "on"}">${n}</i>`).join("")}</span></nav>
-    <div class="cg-stats">${[["10", "projects"], ["7", "agent roles"], ["17", "skills"]].map(([v, n]) => `<div><b>${v}</b><span>${n}</span></div>`).join("")}</div>
-    <div class="cg-rows">${["rahulll.com", "Grid Walk", "The Aperture", "Chop Shop", "aanchalll.com", "Mango Chutney"].map((n, i) => `<div><i class="cg-d${i % 3}"></i><b>${n}</b><span></span><span></span></div>`).join("")}</div>
-    <p class="cg-src">Sample layout. A screenshot of the Overview page goes here.</p></div>`,
 };
 
 /* the stand-ins are drawings of other sites, so their nav, header, and aside are not landmarks of this page */

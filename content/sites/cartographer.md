@@ -7,7 +7,7 @@ accent: a3
 stats: 10 projects · 7 agent roles · 17 skills
 stack: Claude Code plugin, Codex, skills, hooks, and scheduled agents
 private: true
-# shot: overview.png   # the dashboard's Overview page; until it is added, a drawing is shown
+shot: overview.png   # the top of the dashboard's Overview page, dark mode
 width: 2/3
 order: 5
 ---

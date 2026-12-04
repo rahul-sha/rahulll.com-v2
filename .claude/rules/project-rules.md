@@ -2,7 +2,7 @@
 
 Rules for this project only. They add to, or override, the shared rules from the Cartographer plugin (`RULES.md`, `DESIGN.md`, and the shared skills). Claude Code loads this file automatically because it sits in `.claude/rules/`.
 
-Cartographer plugin: 0.37.2 (the version this project last took in; the setup-project skill sets it, and the version check compares it at the start of each session. It is this project's own record, not the plugin the chat loaded)
+Cartographer plugin: 0.39.0 (the version this project last took in; the setup-project skill sets it, and the version check compares it at the start of each session. It is this project's own record, not the plugin the chat loaded)
 
 Each rule is one line, with the reason after a colon.
 

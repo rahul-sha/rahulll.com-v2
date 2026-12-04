@@ -27,7 +27,9 @@ Ideas worth keeping, not yet agreed.
 - Question for Rahul: should light mode follow the visitor's system, or stay dark with Rahul's rice?
 
 ## Done recently
-- 2026-12-01: Cartographer updated to 0.37.2.
+- 2026-12-04: Cartographer updated to 0.39.0: short thread replies, no repeated reports in the project chat, and look facts up before saying "I don't know".
+- 2026-12-01: resume update and a Cartographer window in Off the clock (PR #39).
+- 2026-12-01: Cartographer updated to 0.37.2 (PR #37).
 - 2026-11-26: the site version shows in About as a drawing revision block, and `npm run check:version` fails a pull request that changes what visitors see without raising it (PR #36).
 - 2026-11-26: Cartographer updated to 0.35.1 (PR #35).
 - 2026-11-23: an editor at `/admin` (Sveltia CMS) with a form for every kind of content; a save commits to `main` and the site rebuilds.

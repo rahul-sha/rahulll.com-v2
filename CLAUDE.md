@@ -8,7 +8,7 @@ It shows his engineering work (Make, Design, Simulate, Test) and what he does of
 ## Tech stack
 
 - Plain HTML, CSS, and vanilla JavaScript in `site/`. No framework, no bundler.
-- One Node 22 build (`build/build.js`, using marked, js-yaml, sharp, pdfkit) turns `content/` into `dist/`.
+- One Node 26 build (`build/build.js`, using marked, js-yaml, sharp, pdfkit) turns `content/` into `dist/`.
 - Vercel serves `dist/` and three functions: `api/weather.js` (visitor's town from Vercel's IP headers, reading from Open-Meteo, no key), and `api/auth.js` with `api/callback.js` (GitHub sign-in for the editor).
 - The editor at `/admin` is Sveltia CMS, pinned to an exact version and copied from `node_modules` by the build. Its forms come from `admin/config.yml`; a save commits Markdown to `main`.
 - GitHub Actions (`.github/workflows/build.yml`) runs the build on every pull request and every push to `main`.

@@ -108,7 +108,7 @@ The picture shown when someone shares a link to the site is `content/about/og.jp
 
 ## Running it locally
 
-You need Node 22 or newer.
+You need Node 26 (the version Vercel uses; `package.json` says so under `engines`).
 
 ```
 npm install

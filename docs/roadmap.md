@@ -27,6 +27,7 @@ Ideas worth keeping, not yet agreed.
 - Question for Rahul: should light mode follow the visitor's system, or stay dark with Rahul's rice?
 
 ## Done recently
+- 2026-12-05: stack updates: Sveltia CMS 5.5.0, marked 18, PDFKit 0.21, sharp 0.35.6, GitHub Actions v7, and Node 26 for the build check to match Vercel. js-yaml stays on 4 (version 5 drops YAML merge keys, which `admin/config.yml` uses).
 - 2026-12-04: Cartographer updated to 0.39.0: short thread replies, no repeated reports in the project chat, and look facts up before saying "I don't know".
 - 2026-12-01: resume update and a Cartographer window in Off the clock (PR #39).
 - 2026-12-01: Cartographer updated to 0.37.2 (PR #37).

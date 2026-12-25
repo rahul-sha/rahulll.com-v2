@@ -190,7 +190,7 @@ collections:
           - { name: headline, label: Headline, widget: string, required: false }
           - { name: image, label: Portrait, widget: image, required: false }
           - { name: open_to, label: Open to, widget: string, required: false, hint: "One line after the Currently line, such as: Open to freelance CAD and CAM work." }
-          - { name: email, label: Email address, widget: string, required: false, hint: Shown in the Contact window and on the resume PDF. }
+          - { name: email, label: Email address, widget: string, required: false, hint: "Shown in the Contact window and on the resume PDF. Type it without square brackets: anything in [ ] is hidden from visitors." }
           - name: links
             label: Links
             label_singular: link

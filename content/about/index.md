@@ -5,8 +5,8 @@ place: Singapore
 employer: Criswell, Singapore
 headline: I take ideas all the way to physical parts.
 image: portrait.jpg
-open_to: '[Open to: roles, freelance CAD and CAM, or a chat]'
-email: '[rahulsharma@outlook.sg]'
+open_to: Open to new roles, freelance CAD and CAM work, or a chat.
+email: rahulsharma@outlook.sg
 links:
   - name: GitHub
     url: https://github.com/rahul-sha

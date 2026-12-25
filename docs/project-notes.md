@@ -1,0 +1,69 @@
+# Project notes: rahulll.com
+
+What earlier Claude threads learned that the code and `CLAUDE.md` do not say. Read it before starting work; add to it when you learn a lasting fact (a decision Rahul made, a trap, a measuring method). One short bullet per fact, dated, newest at the bottom of its section. Keep it under about 12 KB: move old detail into `docs/solutions/` notes instead.
+
+This file replaces the project memory the work had in the Claude app. Since 25th Dec 2026, Rahul develops in T3 Code (Claude Code on his own computer); see `docs/handoff/t3-code.md`.
+
+## Links Claude needs
+
+- Live site: https://rahulllcom-v2.vercel.app (the rahulll.com domain is deferred by Rahul's choice; if it moves, update the GitHub OAuth app's two addresses too).
+- Bug and feedback tracker (Claude Doc, pinned by Rahul): https://claude.ai/artifact/KwDVECNhoHBfrKq3VZ3JaR
+- Design system (Claude Doc, what Rahul reads; `docs/design-system.md` is what Claude reads): https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS
+- Finish-off plan (seven steps): https://claude.ai/artifact/HSG6E5hJi6T8tY34vCjw4v
+- Content review (2026-10-31): https://claude.ai/artifact/3bEruJcLNwNEvc5CBckq5L
+- Resume update draft (approved, built in PR #39): https://claude.ai/artifact/AP9uEyL11Wyt5pTA7fuy92
+- Chosen desk direction (mockup, v16): https://claude.ai/artifact/XnEaQfCCDmAvqNpVYd6d9m
+
+## Bug tracker rules
+
+- Three tables. "Rahul's findings" (Type: Bug or Feature request) is Rahul's own: Claude never adds rows there, and when Claude fixes one, it moves it straight to "Fixed", struck through, so his table holds only open items.
+- "Open, from Claude's checks" is where Claude adds findings. "Fixed" has Item, Where, Found, Fixed, and How it was fixed.
+- Never delete a row otherwise. A full check-up writes `Last full check-up: YYYY-MM-DD` at the top of the doc.
+- If the Claude Docs tools are not available in a session, say so and give Rahul the exact rows to paste.
+
+## Trilium pages (sync after a merged change to the build or the design)
+
+Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk portfolio)" R0eWecilrwbq.
+
+- Build map: render 99WmKPj00FDY, HTML note 35MTQvMz0Zm2 (last synced to "after PR 41"), text copy UqtA7sJGlXLr (stale).
+- Design system: render ILHEBA4UeF6x, HTML note dibo7Xx9ysJn (2.3), text copy 8mn5BffaXBBd (stale, 2.1).
+- Shared viewer PageViewer Qm19610ZyYi0 is already attached to both renders; no manual step needed.
+- Edit HTML notes with exact snippets (`edit_note_content`), using `get_note_content` as the base, since local copies go stale.
+
+## Decisions Rahul made (newest last)
+
+- 2026-10-30: Noctalia desk direction; workspace switcher with icons, names, and a colour each; dock shows only the current workspace's icons; smaller UI scale for a bigger-screen feel.
+- 2026-10-30: photos live on a separate site, The Aperture (link out). Dotfiles section dropped. Smart home was "Home".
+- 2026-10-31: three workspaces; Shipped moved into Off the clock; Test and Make projects merged; Work highlight removed.
+- 2026-10-31: phone top bar became a draggable right-edge thumb rail with grip dots (option A); dock stays at the bottom; clock hidden on phones.
+- 2026-11-01: the wallpaper keeps moving during the boot intro (he prefers it).
+- 2026-11-02: nothing derivable is hardcoded: fields `short`, `start_open`, `heading`, `cad` exist for that.
+- 2026-11-07: only docs, not content Markdown, skip Vercel previews.
+- 2026-11-20: `npm test` (the content check) is the project's test.
+- 2026-11-23: editor is Sveltia CMS at `/admin` (option A). Editor saves commit straight to `main`, which is not a protected branch, and never need a version bump.
+- 2026-11-23: Everforest light mode uses option A colours (`--on-a #1e2326`, `--mute #5f6d63`, inks `#8a6200 #2a6f95 #5f6d00 #c03532`).
+- 2026-11-26: the version shows in About as a drawing revision block (option B).
+- 2026-12-01: in the resume, software work dates from July 2026; no certifications or awards to add; resume.md stays condensed and links to site windows.
+- 2026-12-01: roadmap "Now" stays content jobs first, ahead of phone fixes.
+- 2026-12-05: safe stack updates only; js-yaml stays on 4.
+
+## Traps and how-tos
+
+- Rahul merges quickly. Before pushing more to a branch, check its pull request is still open; if it merged, branch again from `main`. Bring `main` in by merging, never by rebasing (force-push is blocked).
+- js-yaml 5 breaks the editor config: its `load()` drops YAML merge keys, so `<<` anchors in `admin/config.yml` become literal fields. If ever upgrading: `schema: CORE_SCHEMA.withTags(mergeTag)`, and note `load('')` throws in v5.
+- Sveltia CMS jumped from 0.273 to 5.x on 2026-11-26 (same publisher); 5.x is the stable line. After an upgrade, sign in at `/admin` on the preview once.
+- Testing the editor without signing in: Sveltia's local mode works in headless Chromium by stubbing `showDirectoryPicker` with an OPFS folder holding `content/` and a `.git` folder.
+- Raising the version: change `"version"` in `package.json`, then run `npm install --package-lock-only` so `package-lock.json` matches.
+- Vercel's free plan allows 100 deploys a day; on 2026-11-26 that was hit and deploys were rate-limited.
+- Lighthouse baseline (2026-10-31, after PR #22, local `dist/` served with the `vercel.json` headers and gzip): mobile 85, desktop 98, accessibility 100, 752 KiB. Compare only against the same method. Lighthouse 12.8.2 worked; use `--preset=desktop` for desktop.
+- Phone performance: the boot intro is measured with Playwright at 390 x 844, device scale 3, CPU slowed 4x, logging gaps between animation frames. Clips sit low in a scrolling window body, so test them with `scrollIntoView`, not by switching workspace alone.
+- Project clips load only when on screen (`watchClips` in `site/render.js`; `data-src` and `preload="none"`). Adding autoplay clips without that once dropped mobile Lighthouse from 85 to 52.
+
+## Open items worth knowing
+
+- Waiting on Rahul's wording: Hello and Resume facts (email, "Open to" line, internship line); a year for From CAD to the machine; a year and a result for the desk mount and the thermometer.
+- Question for Rahul (2026-12-04): is the Aquifer Labs Research Intern entry the "internship line" still listed as missing?
+- From the 2026-12-04 check-up, Medium: `api/auth.js` asks GitHub for `repo` scope (`public_repo` would do); an email saved in `/admin` still inside `[ ]` is hidden by the build; `docs/design-system.md` and its Claude Doc are behind PRs #34 and #39.
+- Unverified from that check-up: the phone thumb rail covers about 45 px of window text at 390 px; the Steam Deck drawing on the Gaming tile overflows; the Off the clock phone dock hides Style; the Guide body on phones does not scroll by keyboard.
+- Open choices: a shared cache for the weather function; light mode following the visitor's system or staying dark.
+- Cirrus Jet: more material is still unused (FEA mesh and load images, colourised mechanism renders, two assembly clips). The source slide decks are with Rahul; ask him for them rather than inventing detail.

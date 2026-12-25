@@ -7,7 +7,6 @@ Bugs and smaller fixes live in the [bug and feedback tracker](https://claude.ai/
 ## Now
 Being built this week or next. At most three items.
 Name the work, not the state of its pull request ("awaiting merge", "this pull request"): the pull request that finishes an item moves it to Done recently, with the date.
-- Fill in the missing Hello and Resume facts (email address, "Open to" line, internship line): they are the first things a visitor reads. Waiting on Rahul for the wording.
 - Years and results for the three projects still missing them: a year for From CAD to the machine, and a year and a result for the desk mount and the thermometer. Engineering is the heart of the site.
 
 ## Next
@@ -27,6 +26,7 @@ Ideas worth keeping, not yet agreed.
 - Question for Rahul: should light mode follow the visitor's system, or stay dark with Rahul's rice?
 
 ## Done recently
+- 2026-12-25: Hello and Resume facts: the email address and "Open to" line now show, and the internship line is reworded.
 - 2026-12-25: handoff to T3 Code: project memory copied into `docs/project-notes.md`, a setup guide and starter prompt in `docs/handoff/`, and `AGENTS.md` for other agents.
 - 2026-12-05: stack updates: Sveltia CMS 5.5.0, marked 18, PDFKit 0.21, sharp 0.35.6, GitHub Actions v7, and Node 26 for the build check to match Vercel. js-yaml stays on 4 (version 5 drops YAML merge keys, which `admin/config.yml` uses).
 - 2026-12-04: Cartographer updated to 0.39.0: short thread replies, no repeated reports in the project chat, and look facts up before saying "I don't know".

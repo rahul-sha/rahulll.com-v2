@@ -46,6 +46,7 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-01: in the resume, software work dates from July 2026; no certifications or awards to add; resume.md stays condensed and links to site windows.
 - 2026-12-01: roadmap "Now" stays content jobs first, ahead of phone fixes.
 - 2026-12-05: safe stack updates only; js-yaml stays on 4.
+- 2026-12-25: rahulsharma@outlook.sg is public on the site; "Open to" names new roles, freelance CAD and CAM work, and a chat; the Aquifer Labs entry is the internship line.
 
 ## Traps and how-tos
 
@@ -61,9 +62,8 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 
 ## Open items worth knowing
 
-- Waiting on Rahul's wording: Hello and Resume facts (email, "Open to" line, internship line); a year for From CAD to the machine; a year and a result for the desk mount and the thermometer.
-- Question for Rahul (2026-12-04): is the Aquifer Labs Research Intern entry the "internship line" still listed as missing?
-- From the 2026-12-04 check-up, Medium: `api/auth.js` asks GitHub for `repo` scope (`public_repo` would do); an email saved in `/admin` still inside `[ ]` is hidden by the build; `docs/design-system.md` and its Claude Doc are behind PRs #34 and #39.
+- Waiting on Rahul's wording: a year for From CAD to the machine; a year and a result for the desk mount and the thermometer.
+- From the 2026-12-04 check-up, Medium: `api/auth.js` asks GitHub for `repo` scope (`public_repo` would do); `docs/design-system.md` and its Claude Doc are behind PRs #34 and #39.
 - Unverified from that check-up: the phone thumb rail covers about 45 px of window text at 390 px; the Steam Deck drawing on the Gaming tile overflows; the Off the clock phone dock hides Style; the Guide body on phones does not scroll by keyboard.
 - Open choices: a shared cache for the weather function; light mode following the visitor's system or staying dark.
 - Cirrus Jet: more material is still unused (FEA mesh and load images, colourised mechanism renders, two assembly clips). The source slide decks are with Rahul; ask him for them rather than inventing detail.

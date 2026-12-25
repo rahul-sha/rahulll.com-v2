@@ -16,7 +16,7 @@ jobs:
   - dates: 2017 to 2018
     title: Research Intern
     place: Aquifer Labs, Singapore
-    line: Research and development of experimental compressors, where the HVAC work began.
+    line: Researched and developed experimental compressors, the work that led me into HVAC design.
 projects_note: July 2026 to now. I plan, direct, review, and ship; AI agents write most of the code under rules and checks I designed.
 projects:
   - name: Cartographer

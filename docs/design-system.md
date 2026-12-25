@@ -1,16 +1,18 @@
 # rahulll.com design system
 
-Made from: 2026-11-26, commit 629a656 plus pull request 36
+Made from: 2026-12-25, commit 3a74590 (after pull request 43)
 
-Version 2.3, 26 November 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
+Version 2.4, 25 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
 
 ## Purpose and scope
 
-This is the standard for rahulll.com as a desktop. Version 2, of 30 October 2026, describes the live site at [rahulllcom-v2.vercel.app](https://rahulllcom-v2.vercel.app) as it stands after pull request 12; the Noctalia desk mockup (version 16) was the starting point, and where the two differ, the live site and this doc win. Anything built for the site follows the tokens, components, and rules below. It covers the shell (bar, dock, overview, menus), the windows and their content patterns, motion, the content model, and how new content gets onto the site without touching code.
+This is the standard for rahulll.com as a desktop. Version 2, of 30 October 2026, describes the live site at [rahulllcom-v2.vercel.app](https://rahulllcom-v2.vercel.app); the Noctalia desk mockup (version 16) was the starting point, and where the two differ, the live site and this doc win. Anything built for the site follows the tokens, components, and rules below. It covers the shell (bar, dock, overview, menus), the windows and their content patterns, motion, the content model, and how new content gets onto the site without touching code.
 
-It does not cover the four live sites that open inside the Off the clock workspace; they keep their own designs and are only framed here.
+It does not cover the sites and tools shown in the Off the clock workspace; they keep their own designs and are only pictured or framed here.
 
 ## Since version 2
+
+Version 2.4, 25 December 2026: the doc catches up with pull requests 34 to 43. There is an editor at `/admin` (Sveltia CMS, PR 34). The Resume window and PDF gained a Projects list, and Off the clock gained a private Cartographer window, two thirds wide (PR 39). The About page shows the email address and the "Open to" line (PR 43). On the Off the clock hub, the first site takes a large tile; if the other site tiles come to an odd number, the last one goes wide so the board has no gap.
 
 Version 2.3, 26 November 2026: the About window ends with a revision block, like the one on an engineering drawing: "Rev" over the site version from `package.json`, and "Updated" over the date of the last commit. It sits bottom right on desktop and bottom left on phones, so the rail never covers it. Every pull request that changes what visitors see raises the version: last number for a fix, middle for a feature, first for a redesign.
 
@@ -152,7 +154,7 @@ Every page is a window, and every window is built from the same chrome and the s
 Chrome
 
 - Title bar: icon, title, then width badge (1/3, 1/2, 2/3), maximise, fullscreen, pin, float, close. The focused window shows a --ring outline of --ring-w.
-- Tiled windows live in a horizontal strip per workspace at one of three widths; a window declares its default width, and since 31 Oct 2026 every window opens at 1/3 at Rahul's ask, with 1/2 and 2/3 kept for later. Maximise fills the screen, fullscreen leaves the strip and sits inside a bezel.
+- Tiled windows live in a horizontal strip per workspace at one of three widths; a window declares its default width, and since 31 Oct 2026 windows open at 1/3 at Rahul's ask. The exceptions are Smart home and the terminal (1/2) and Cartographer (2/3). Maximise fills the screen, fullscreen leaves the strip and sits inside a bezel.
 - Two windows can share one column, stacked: a site declares `under` and sits below the one it names. Grid Walk and Chop Shop share a 1/3 column this way.
 - Floating windows (Guide, music player, the picture viewer) sit above the strip, can be dragged by the title bar, and can be pinned so they follow every workspace. Their buttons work like any other window's. The viewer opens centred and sized to its picture (clear of the rail on phones), with the caption and a Full size link in a strip under it.
 - Window shadows fall under the dock rather than being clipped by it.
@@ -172,7 +174,8 @@ Content patterns, in the order they appear in a detail window
 | Grid tiles | p-tile and pr-card: image, category, title; clicking opens a detail window beside the list | Projects, 3D prints, Shipped |
 | Revision block | p.about-rev: two cells, Rev in the a1 ink and Updated, 12 px on a 1.5 px hairline border; text only, no link | About |
 | Timeline | ol.r-tl: date in mono, role, place, one line | Resume |
-| Site screenshot | A screenshot or short clip of the live site with a "Load the live site" button; the real site loads in a frame only after the click and unloads when the window loses focus. A site that refuses framing opens in a new tab; one with no screenshot shows its drawn stand-in. | Shipped |
+| Project list | ul.r-proj: name and one line on --surf2, under a short note; a line that names a window is a button with "Open" on the right | Resume |
+| Site screenshot | A screenshot or short clip of the live site with a "Load the live site" button; the real site loads in a frame only after the click and unloads when the window loses focus. A site that refuses framing opens in a new tab; a private one stays a picture with no load button; one with no screenshot shows its drawn stand-in. | Site windows |
 | Dashboard tabs | ha-tabs: tabs styled like Home Assistant tiles over a screenshot of that dashboard, which opens full size in a new tab; a dashboard with no image shows as "Coming soon" | Smart home |
 
 Rules
@@ -208,14 +211,14 @@ Input rules
 
 ## Content model
 
-The site has eight kinds of content, and each kind is a list of items with a fixed set of fields; a window is only a renderer for one kind. Adding content means adding an item, never a page.
+Content comes in a few kinds, and each kind is a list of items with a fixed set of fields; a window is only a renderer for one kind. Adding content means adding an item, never a page.
 
 | Kind | Lives in | Fields each item carries | Becomes |
 | --- | --- | --- | --- |
 | Project | Engineering | id, stage (design, simulate, make, test), title, short (one word for the dock), image, caption, summary, steps, outcome, year, role, team, result, tools (optional, falls back to the stage tools), media (section or video slots), flagship yes or no, start_open (true opens it on Engineering at the start, in order), order | A tile in Projects and its own detail window |
 | Print | Off the clock | id, title, short (one word for the dock), render image, caption (optional), printer, material, why, story, notes, settings (layer, infill, supports, time), MakerWorld link or private, photos in use | A card in 3D prints and its own detail window |
-| Site | Off the clock | id, title, host, tag, accent, blurb, stats, stack, private, shot (screenshot), video, embed yes or no, width (1/3, 1/2, 2/3), under (stack below another site), order | A tile on the Off the clock hub and a browser window with the screenshot, then the live site on click |
-| Resume | Hello | jobs (dates, role, place, one line), study (same), PDF | The Resume window and the download |
+| Site | Off the clock | id, title, host, tag, accent, blurb, stats, stack, private (no live version), shot (screenshot), video, embed yes or no, width (1/3, 1/2, 2/3), under (stack below another site), order | A tile on the Off the clock hub and a browser window with the screenshot; the live site loads on click unless the site is private or refuses framing |
+| Resume | Hello | jobs (dates, role, place, one line), projects_note, projects (name, line, the window it opens), study (as jobs), tools | The Resume window and the PDF the build makes |
 | Skills | Hello | per stage: tools and the project ids that prove them; beyond engineering: name, line, link target | The Skills window; the proof chips open projects |
 | Homelab | Off the clock | heading (the window title line, also on its hub tile), services (name, line, accent), devices (name, line) | The Homelab window |
 | Smart home | Off the clock | heading (the window title line, also on its hub tile), dashboards (name, line, image, alt), one intro line | The Smart home window with a tab per dashboard |
@@ -232,19 +235,21 @@ Rules
 
 ## Repo structure and adding content
 
-Content lives in folders of Markdown files, one item per folder with its images beside it, and a small build step turns them into the one data file the site reads. The site itself stays plain HTML, CSS, and JavaScript with no framework and no server.
+Content lives in folders of Markdown files, one item per folder with its images beside it, and a small build step turns them into the one data file the site reads. The site itself stays plain HTML, CSS, and JavaScript with no framework. The only server code is three small Vercel functions: weather, and two for the editor's sign-in.
 
 The pipeline has four steps: Markdown in `content/`, then `npm run build`, then `dist/`, then Vercel.
 
-A GitHub Action (Build check) runs the same build on every pull request and on main, so a missing field fails the check before it reaches the site. Vercel builds and deploys main on every merge.
+A GitHub Action (Build check) runs the content check and the build on every pull request and on main, and the version check on pull requests, so a missing field fails the check before it reaches the site. Vercel builds and deploys main on every merge.
 
 Folders
 
 ```text
 rahulll.com-v2/
-  index.html       the page shell, workspace and dock layout, app list
+  index.html       the page shell
   site/            engine.js and engine.css (window manager), desk.js and desk.css (shell),
-                   render.js, apps.js, sites.js (windows), rice.js (Appearance), data.js (stages)
+                   main.js (apps, workspaces, dock), render.js, apps.js, sites.js (windows),
+                   rice.js (Appearance), data.js (stages)
+  admin/           the editor at /admin; config.yml lists its forms
   content/
     about/         index.md, portrait.jpg, og.jpg (link preview, redrawn by npm run og)
     projects/      _template.md, then one folder per project: index.md + hero image
@@ -252,11 +257,14 @@ rahulll.com-v2/
     sites/         _template.md, one .md per live site, screenshots in a folder of the same name
     home/          index.md (dashboards) + rooms.jpg, printer.jpg
     resume.md      jobs and study as lists; the PDF is generated from it
-    skills.md, homelab.md, gaming.md
+    skills.md, homelab.md, gaming.md, prints.md
   api/
     weather.js     Vercel function: visitor's approximate place to an Open-Meteo reading
+    auth.js, callback.js   GitHub sign-in for the editor
   build/
     build.js       reads content/, writes dist/site/content.js, WebP images, resume.pdf
+    check-version.js, version.test.js   the version check and its tests
+    ignore-build.sh   skips previews for docs-only pushes
   .github/workflows/build.yml   the Build check
   vercel.json      build command, dist/ output, security headers
 ```
@@ -286,14 +294,16 @@ Where the Belkin stand lives and what kept ending up around it.
 
 Day to day
 
+The quick way is the editor at `/admin`: fill in a form and press Save, which commits to `main` and rebuilds the live site. By hand:
+
 1. Copy `_template.md` into a new folder named after the item, such as `content/prints/watch-dock/`.
 2. Fill in the header and the notes, drop the render and photos beside it.
-3. Commit and push, from a laptop, the GitHub website, or the GitHub app on a phone.
-4. Vercel runs `build.js`, resizes images to WebP at 1200 px, writes `content.js`, and deploys. The new card and its window appear with no change to any code file.
+3. Commit on a branch and open a pull request; never push straight to `main`.
+4. After the merge, Vercel runs `build.js`, resizes images to WebP at 1200 px, writes `content.js`, and deploys. The new card and its window appear with no change to any code file.
 
 Editing the resume is the same: change `resume.md`, and both the Resume window and the PDF update.
 
-Later, if typing front matter gets old, a Git-based CMS such as Decap CMS or Pages CMS can sit at `/admin` and write exactly these files from a form; nothing about the structure changes.
+The editor writes exactly these files, so editing by hand still works. A new field needs a line in `admin/config.yml`, or the editor drops it on the next save.
 
 ## Rules of thumb and open questions
 
@@ -306,7 +316,7 @@ Rules of thumb
 - Anything a visitor can open must be reachable three ways: the dock, the launcher, and a keyboard shortcut or a click from another window.
 - Secrets stay out of the repo: Smart home shows dashboard screenshots, and if live values come later they arrive through a small proxy, never with a token in the page.
 
-Open questions
+Open questions from before 30 October 2026, kept for history with Rahul's answers; all are settled or overtaken below
 
 - [ ] Which host builds the site: Vercel from the repo, as the other sites do, or GitHub Pages? \
 Vercel at the moment makes sense.
@@ -326,7 +336,7 @@ The open questions above are settled and the repo is built to them in pull reque
 - Live sites: framed inside the Shipped windows, but the frame loads only when the visitor clicks. If framing proves costly or a site refuses to be framed, the button opens a new tab instead.
 - Workspaces: three since 31 Oct 2026 (Hello, Engineering, Off the clock); Shipped moved into Off the clock at Rahul's ask, sites first.
 - Work highlight: removed 31 Oct 2026 at Rahul's ask. The Test projects merged into one, and the Make projects into From CAD to the machine. Off the clock hub, 31 Oct 2026: the Shipped index became a bento board (Hardware tile set: a NAS front panel for Homelab, renders on a build plate for 3D prints, a Steam Deck for Gaming) and only the hub, The Aperture, 3D prints, and Gaming start open; the other tiles open their windows. Widths, 31 Oct 2026: every window opens at 1/3 at Rahul's ask. Project clips loop silently like GIFs, with controls under reduced motion, and load only when their slot is on screen (the 31 Oct audit found all thirteen downloading at start). Phone rail, 31 Oct 2026: draggable by a grip (option A of three mockups), because the rail hid content behind it.
-- Content: `content/<kind>/` with a `_template.md` per kind; a GitHub Action runs the build as a check on every pull request. A Git-based CMS can be added later without changing the layout.
+- Content: `content/<kind>/` with a `_template.md` per kind; a GitHub Action runs the build as a check on every pull request. A Git-based CMS was added at `/admin` on 23 Nov 2026 without changing the layout.
 
 Later the same day, in pull requests 5 to 12:
 

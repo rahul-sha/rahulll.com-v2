@@ -10,10 +10,13 @@ Design system: https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS
 
 - Three workspaces, Hello, Engineering, and Off the clock, that you scroll, drag, or key between like a tiling desktop.
 - Each project and 3D print is a window, drawn from a Markdown file in `content/`.
-- Off the clock opens on a hub of tiles; the four live sites show a screenshot first and load only after a click.
+- Off the clock opens on a hub of tiles, with a window for each of five things built with Claude. Each shows a picture first: aanchalll.com and The Aperture load live after a click, Grid Walk opens in a new tab, and Chop Shop and Cartographer are private, so they stay as pictures.
 - Appearance changes the whole look: presets, light and dark, wallpaper, corner radius, and interface scale.
 - The top bar shows live weather for the visitor's town, with no key and no location prompt.
-- A resume PDF and a link preview image are made by the build.
+- The Resume window has a Projects list whose lines open the matching windows.
+- An editor at `/admin` saves content changes to GitHub.
+- About shows the site's version and the date of the last change.
+- The build makes the resume PDF. The link preview image is redrawn with `npm run og`.
 
 ## Tech stack
 
@@ -47,11 +50,11 @@ Design system: https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS
     </td>
   </tr>
   <tr>
-    <td align="center" valign="top"><sub>Node.js 22<br>Build script<br>Weather function</sub></td>
+    <td align="center" valign="top"><sub>Node.js 26<br>Build script<br>Weather and sign-in functions</sub></td>
     <td align="center" valign="top"><sub>HTML<br>Hand-written CSS<br>Plain JavaScript<br>No framework<br>Self-hosted fonts</sub></td>
     <td align="center" valign="top"><sub>Markdown content<br>YAML headers<br>(marked, js-yaml)</sub></td>
-    <td align="center" valign="top"><sub>Vercel<br>Static site + one function</sub></td>
-    <td align="center" valign="top"><sub>GitHub Actions build check<br>sharp (WebP images)<br>PDFKit (resume PDF)<br>Open-Meteo weather</sub></td>
+    <td align="center" valign="top"><sub>Vercel<br>Static site + three functions</sub></td>
+    <td align="center" valign="top"><sub>GitHub Actions build check<br>sharp (WebP images)<br>PDFKit (resume PDF)<br>Sveltia CMS (editor)<br>Open-Meteo weather</sub></td>
   </tr>
 </table>
 
@@ -61,7 +64,7 @@ Design system: https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS
 content/        Everything you edit. Markdown files with a short header, images beside them.
   projects/     One folder per project (index.md + hero image). Copy _template.md to start.
   prints/       One folder per 3D print (index.md + render + photos).
-  sites/        One .md per live site, shown as tiles on the Off the clock hub.
+  sites/        One .md per site or tool, shown as tiles on the Off the clock hub.
   about/        index.md (name, role, headline, links) + portrait.
   resume.md     Jobs, projects, study, tools. The build also makes the PDF from it.
   skills.md, homelab.md, home/index.md, gaming.md (Steam link and showcase), prints.md (MakerWorld link and note)
@@ -73,7 +76,7 @@ api/weather.js  The visitor's town and weather, cached 15 minutes.
 api/auth.js, api/callback.js  Sign-in for the editor: they pass you to GitHub and back.
 admin/          The editor at /admin: its page and config.yml, which lists the forms and their fields.
 vercel.json     Security headers and build settings for Vercel.
-docs/           The roadmap and the design system (notes for Claude and for you).
+docs/           The roadmap, design system, project notes, and T3 Code handoff.
 index.html      The page shell.
 dist/           Build output (ignored by git). Vercel serves this.
 ```
@@ -120,9 +123,9 @@ Then open the address `serve` prints. `npm run check` validates the content with
 
 ## Checks and deploy
 
-- `npm test` (the same as `npm run check`) lists every missing content field and fails if any is missing. It also lists the bracketed notes still to be filled in, such as `[h m]`. Those do not fail the check: the build leaves them out, so visitors see a shorter page, never a bracket. GitHub Actions runs it, then the full build, on every pull request and on every push to `main`.
+- `npm test` (the same as `npm run check`) lists every missing required field and fails if any is missing. Optional fields, such as a project's year and result, can be empty without a warning. It also lists the bracketed notes still to be filled in, such as `[h m]`. Those do not fail the check: the build leaves them out, so visitors see a shorter page, never a bracket. GitHub Actions runs it, then the full build, on every pull request and on every push to `main`.
 - The site's version number is `"version"` in `package.json`, shown at the bottom of the About window with the date of the last commit. Raise it in every pull request that changes what visitors see: the last number for a fix (1.1.0 to 1.1.1), the middle for a feature (1.1.0 to 1.2.0), the first for a redesign (2.0.0). `npm run check:version` checks this; GitHub runs it on every pull request and fails it when `site/`, `content/`, `index.html`, or `favicon.svg` changed but the number did not go up. Saves from the editor go straight to `main`, so they never need a new number.
-- Visual changes are also checked in a browser at desktop and phone sizes, in light and dark.
+- Those are the only automated checks: the content check, the version check, and the version check's own tests in `build/version.test.js`. There are no browser tests, so visual changes are checked by hand or with Playwright at 1440, 1024, 390 portrait, and 844 landscape, in light and dark, and with reduced motion.
 - A save from the editor at `/admin` is a push to `main`, so the same check and build run on it.
 - Merging to `main` puts the change live within minutes. Each pull request gets its own preview link first.
 

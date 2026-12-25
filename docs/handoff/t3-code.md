@@ -11,14 +11,14 @@ Written 25th Dec 2026. T3 Code (https://t3.codes) is a desktop, web, and phone a
 | Skills saved to your claude.ai account (such as `rahulll-design-rules`) | Claude Code downloads them when you sign in with the same claude.ai account ([Claude Code skills docs](https://code.claude.com/docs/en/skills)). |
 | Connectors added on claude.ai (Trilium, Vercel, and others) | Claude Code fetches them when signed in with the same account ([Claude Code MCP docs](https://code.claude.com/docs/en/mcp)). Check with `/mcp` in a thread. |
 | What earlier threads learned | Now in `docs/project-notes.md` in the repository. |
-| Roadmap, design system, solution notes | `docs/roadmap.md`, `docs/design-system.md`, `docs/solutions/`. |
+| Roadmap, design system, solution notes | `docs/roadmap.md`, `docs/design-system.md`, and `docs/solutions/` (made with the first note). |
 
 | Stays behind | What to do |
 | --- | --- |
 | The Claude app's project memory | Already copied into `docs/project-notes.md`. Claude adds new facts there now. |
 | The project chat and its threads | Each T3 Code thread starts fresh; paste the starter prompt below. |
 | Files in the Claude project (mockups, the Cirrus Jet slide decks, F-drones zips) | Download any you want to keep from the project's Library in the Claude app before you stop using it. |
-| Claude Docs (the bug tracker, design system doc) | They stay on claude.ai. I could not confirm that the Claude Docs tools reach Claude Code on your computer; if they do not, Claude gives you the rows to paste and you open the doc in your browser. |
+| Claude Docs (the bug tracker, design system doc) | They stay on claude.ai. The Claude Docs tools were available in a T3 Code thread on 25th Dec 2026; if a thread lacks them, Claude gives you the rows to paste and you open the doc in your browser. |
 | Decision and Merge cards | T3 Code shows Claude's questions as its own choice cards. Merge stays your call: Claude asks, you answer. |
 
 ## One-time setup (about 20 minutes)

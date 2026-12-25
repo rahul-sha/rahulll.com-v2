@@ -1,6 +1,6 @@
 # Roadmap: rahulll.com
 
-- **Updated:** 2026-12-01
+- **Updated:** 2026-12-25
 
 Bugs and smaller fixes live in the [bug and feedback tracker](https://claude.ai/artifact/KwDVECNhoHBfrKq3VZ3JaR). This page holds the bigger pieces of work and the order they come in.
 
@@ -27,6 +27,7 @@ Ideas worth keeping, not yet agreed.
 - Question for Rahul: should light mode follow the visitor's system, or stay dark with Rahul's rice?
 
 ## Done recently
+- 2026-12-25: handoff to T3 Code: project memory copied into `docs/project-notes.md`, a setup guide and starter prompt in `docs/handoff/`, and `AGENTS.md` for other agents.
 - 2026-12-05: stack updates: Sveltia CMS 5.5.0, marked 18, PDFKit 0.21, sharp 0.35.6, GitHub Actions v7, and Node 26 for the build check to match Vercel. js-yaml stays on 4 (version 5 drops YAML merge keys, which `admin/config.yml` uses).
 - 2026-12-04: Cartographer updated to 0.39.0: short thread replies, no repeated reports in the project chat, and look facts up before saying "I don't know".
 - 2026-12-01: resume update and a Cartographer window in Off the clock (PR #39).

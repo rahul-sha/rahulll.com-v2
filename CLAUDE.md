@@ -29,6 +29,7 @@ It shows his engineering work (Make, Design, Simulate, Test) and what he does of
 - `site/desk.js` and `desk.css` are the shell; `render.js` draws windows from `dist/site/content.js`; `sites.js` is the Off the clock hub; `data.js` and `apps.js` hold shared helpers.
 - `site/rice.js` is Appearance. The default preset is "Rahul's rice"; do not change it without asking.
 - `build/build.js` is the whole pipeline. A new content kind needs code there and a renderer in `render.js`.
+- `docs/project-notes.md` holds decisions, traps, and links that earlier threads learned: read it before starting, and add a dated line for each lasting fact in the same pull request. `docs/handoff/t3-code.md` says how the work runs in T3 Code.
 - Trilium (Vibe Coding Projects) keeps copies of the "Build map" and "Design system" pages; sync them with the `trilium-project-docs` skill after a merged change to the build or the design.
 
 ## Data and safety

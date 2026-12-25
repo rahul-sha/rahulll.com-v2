@@ -131,6 +131,8 @@ Then open the address `serve` prints. `npm run check` validates the content with
 - `CLAUDE.md`: how the project works, for Claude.
 - `.claude/rules/project-rules.md`: rules for this site only, on top of the shared Cartographer rules.
 - `docs/roadmap.md`: what is next.
+- `docs/project-notes.md`: decisions, traps, and links from earlier threads (Claude adds to it).
+- `docs/handoff/t3-code.md`: how to set up and work in T3 Code, with a starter prompt for a new thread.
 - `docs/design-system.md`: the look, kept in step with the [design system doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS).
 - Trilium, under Vibe Coding Projects: copies of the "Build map" and "Design system" pages, synced after a merged change to the build or the design.
 - Bugs and feedback: the [tracker](https://claude.ai/artifact/KwDVECNhoHBfrKq3VZ3JaR).

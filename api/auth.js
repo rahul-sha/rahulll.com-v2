@@ -3,6 +3,11 @@
    in Vercel's environment variables (never in this repository). Step 2 is api/callback.js. */
 const crypto = require("crypto");
 
+/* The least the editor needs: read and write to public repositories (this one is public). Not "repo", which adds every
+   private repository, and not "user", which adds changing the profile. The scope Sveltia CMS puts in the address is ignored.
+   If this repository ever turns private, sign-in needs "repo" again. */
+const SCOPE = "public_repo";
+
 module.exports = (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const id = process.env.GITHUB_CLIENT_ID;
@@ -13,5 +18,5 @@ module.exports = (req, res) => {
   const state = crypto.randomBytes(16).toString("hex");
   res.setHeader("Set-Cookie", `cms_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=600`);
   const host = req.headers["x-forwarded-host"] || req.headers.host;
-  res.redirect(302, "https://github.com/login/oauth/authorize?" + new URLSearchParams({ client_id: id, scope: "repo,user", state, redirect_uri: `https://${host}/api/callback` }));
+  res.redirect(302, "https://github.com/login/oauth/authorize?" + new URLSearchParams({ client_id: id, scope: SCOPE, state, redirect_uri: `https://${host}/api/callback` }));
 };

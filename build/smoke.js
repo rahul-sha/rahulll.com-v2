@@ -289,7 +289,8 @@ test("a swipe with nowhere to go, or with a second finger, never leaves the wind
   /* a swipe the page never sees the end of, because what the finger was on is gone; phones then give the next finger the same number */
   await touch("touchStart", [300, 250]);
   await touch("touchMove", [260, 250]); await touch("touchMove", [200, 250]);
-  await page.evaluate(() => document.elementFromPoint(300, 250).closest(".win").querySelectorAll(".wb > *").forEach((el) => el.remove()));
+  /* by name, not by what is under (300, 250): part-way through a drag that point can be the gap between two windows, and how far the drag has got varies */
+  await page.evaluate(() => document.querySelectorAll('.ws.current .win[data-key="skills"] .wb > *').forEach((el) => el.remove()));
   await touch("touchEnd"); await settled(page);
   await touch("touchStart", [100, 600]); await touch("touchMove", [100, 590]); await touch("touchEnd"); await settled(page);
   assert.deepEqual([await adrift(page), (await keys(page)).using], [0, "skills"], "the next touch starts afresh");

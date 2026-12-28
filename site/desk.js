@@ -556,3 +556,36 @@ document.querySelector(".dock").insertAdjacentHTML("afterbegin", `<div class="dk
 const dkOver = document.querySelector(".dk-over");
 dkOver.addEventListener("click", (e) => { e.stopPropagation(); wm.overview(); });
 wm.onChange(() => { dkOver.classList.toggle("on", wm.S.overview); dkOver.setAttribute("aria-pressed", wm.S.overview); });
+
+/* ---------- the dock's name label: the button under the mouse, or else the one Tab reached. CSS hides it when the dock shows its labels, and on phones ---------- */
+{
+  const dock = document.querySelector(".dock"), tip = document.createElement("div");
+  tip.className = "dk-tip dk-float"; tip.setAttribute("aria-hidden", "true");
+  desk.appendChild(tip);
+  let over = null;
+  const place = () => {
+    const at = document.activeElement, b = over?.isConnected ? over : dock.contains(at) && at.matches(".dk:focus-visible") ? at : null;
+    const r = b?.getBoundingClientRect(), d = dock.getBoundingClientRect();
+    /* no label for a button that is not there to point at: hidden with its group, scrolled right out of the dock, or under the overview */
+    const on = !!r && !wm.S.overview && r.width > 0 && r.right > d.left && r.left < d.right;
+    tip.classList.toggle("on", on);
+    if (!on) return;
+    const name = b.querySelector(".dk-tip").innerHTML;
+    if (tip.innerHTML !== name) tip.innerHTML = name;
+    const z = parseFloat(getComputedStyle(desk).zoom) || 1, half = tip.offsetWidth / 2 + 8;
+    tip.style.left = Math.max(half, Math.min(desk.clientWidth - half, (Math.max(d.left, Math.min(d.right, r.left + r.width / 2)) - desk.getBoundingClientRect().left) / z)) + "px";
+    /* offsetTop ignores `translate`, so this is where a hidden dock comes to rest, even while it is still on its way up */
+    tip.style.top = dock.offsetTop - 6 + "px";
+  };
+  const point = (b) => { over = b; place(); };
+  /* a finger has no hover: its tap would leave the label behind */
+  dock.addEventListener("pointerover", (e) => e.pointerType !== "touch" && point(e.target.closest(".dk")));
+  dock.addEventListener("pointerleave", () => point(null));
+  dock.addEventListener("focusin", place);
+  dock.addEventListener("focusout", () => queueMicrotask(place));
+  dock.addEventListener("scroll", place, { passive: true });
+  /* a right-click menu takes the label's place */
+  dock.addEventListener("contextmenu", () => point(null));
+  addEventListener("resize", place);
+  wm.onChange(place);
+}

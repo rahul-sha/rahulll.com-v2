@@ -88,6 +88,8 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: a swipe or drag moves the strip by hand through `slide()`, and `letGo()` must be followed by `update()`, or the window stays off-centre.
 - 2026-12-28: every Appearance choice lives in `CHOICES` or `SLIDERS` in `site/rice.js`; the window draws its buttons from them, and `known()` drops any saved word that is not there. To rename a choice, add the old word to `RENAMED`, or visitors who picked it lose it. Code outside Appearance that calls `set()`, such as the dock menu, must use the words in `CHOICES`: a wrong one shows no error.
 - 2026-12-28: when the browser's storage is full, a failed `setItem` keeps the old value, so remove it if it would be wrong to bring it back.
+- 2026-12-28: headless Chromium hides scroll bars, so a stray one goes unseen (the icons-only dock had one up to 1.2.9). Compare `scrollWidth` with `clientWidth`, or launch with `ignoreDefaultArgs: ["--hide-scrollbars"]`.
+- 2026-12-28: the dock's `overflow-x: auto` cuts off anything above or beside it, so what must show outside it goes on `#desk`, as the name label `.dk-float` does (`site/desk.js`). The `.dk-tip` inside each button only holds the words.
 
 ## Open items worth knowing
 

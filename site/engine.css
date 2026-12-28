@@ -61,8 +61,10 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--fg); -we
 .dock { display: flex; justify-content: center; }
 .dk { position: relative; border: 0; cursor: pointer; font: inherit; color: inherit; }
 .dk-ic svg { width: 24px; height: 24px; display: block; }
-.dk-tip { position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 4px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s; }
-.dk:hover .dk-tip, .dk:focus-visible .dk-tip { opacity: 1; translate: -50% 0; }
+/* a button only holds its name: overflow-x on the dock would cut it off above, and count it as something to scroll to. The one seen is `.dk-float`, outside the dock (desk.js) */
+.dk > .dk-tip { display: none; }
+.dk-float { position: absolute; z-index: 31; translate: -50% calc(-100% + 4px); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s; }
+.dk-float.on { opacity: 1; translate: -50% -100%; }
 .phone .dk-tip { display: none; }
 .wb img { max-width: 100%; }
 .hint { font-size: 13px; color: var(--mute); }

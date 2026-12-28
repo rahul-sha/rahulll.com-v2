@@ -289,7 +289,8 @@ test("a swipe with nowhere to go, or with a second finger, never leaves the wind
   /* a swipe the page never sees the end of, because what the finger was on is gone; phones then give the next finger the same number */
   await touch("touchStart", [300, 250]);
   await touch("touchMove", [260, 250]); await touch("touchMove", [200, 250]);
-  await page.evaluate(() => document.elementFromPoint(300, 250).closest(".win").querySelectorAll(".wb > *").forEach((el) => el.remove()));
+  /* by name, not by what is under (300, 250): part-way through a drag that point can be the gap between two windows, and how far the drag has got varies */
+  await page.evaluate(() => document.querySelectorAll('.ws.current .win[data-key="skills"] .wb > *').forEach((el) => el.remove()));
   await touch("touchEnd"); await settled(page);
   await touch("touchStart", [100, 600]); await touch("touchMove", [100, 590]); await touch("touchEnd"); await settled(page);
   assert.deepEqual([await adrift(page), (await keys(page)).using], [0, "skills"], "the next touch starts afresh");
@@ -537,6 +538,50 @@ test("the launcher finds Terminal and single prints", async (t) => {
   await find(title);
   assert.deepEqual(await win(page, "print-" + id), { count: 1, floating: false, fullscreen: false, seen: true });
   clean(problems);
+});
+
+/* ---------- the dock with icons only: mistakes fixed in version 1.2.10 ---------- */
+/* headless Chromium hides scroll bars, so compare widths rather than look for one */
+const dockWidths = (page) => page.evaluate(() => { const d = document.querySelector(".dock"); return { content: d.scrollWidth, space: d.clientWidth }; });
+/* the dock button's name that is showing, and whether it can really be seen: whatever a scrolling box cuts off cannot be hit */
+const shownName = (page) => page.evaluate(() => {
+  const tip = [...document.querySelectorAll(".dk-tip")].find((t) => t.offsetWidth && getComputedStyle(t).opacity === "1");
+  if (!tip) return null;
+  tip.style.pointerEvents = "auto";
+  const r = tip.getBoundingClientRect(), seen = [[r.left + 3, r.top + 3], [r.right - 3, r.bottom - 3]].every(([x, y]) => tip.contains(document.elementFromPoint(x, y)));
+  tip.style.pointerEvents = "";
+  return { text: tip.textContent.trim(), seen, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0, above: r.bottom <= document.querySelector(".dock").getBoundingClientRect().top };
+});
+
+test("an icons-only dock does not scroll when its buttons fit", async (t) => {
+  for (const [width, height, scale] of [[1440, 900, 75], [1440, 900, 85], [1440, 900, 100], [1024, 768, 85]]) {
+    const { page, problems } = await desk(t, { width, height, still: true, saved: { ...QUICK, labels: "icons", scale } });
+    for (const n of [1, 2, 3]) {
+      await press(page, String(n));
+      const { content, space } = await dockWidths(page);
+      assert.ok(content <= space, `${width} wide at ${scale}%, workspace ${n}: ${content} px of dock in ${space} px`);
+    }
+    clean(problems);
+  }
+});
+
+test("an icons-only dock names a button on hover and on Tab", async (t) => {
+  for (const dock of ["always", "autohide"]) {
+    const { page, problems } = await desk(t, { saved: { ...QUICK, labels: "icons", dock } });
+    const name = async (what, text) => assert.deepEqual(await shownName(page), { text, seen: true, inside: true, above: true }, `${dock} dock, ${what}`);
+    /* the first and last buttons, whose names stick out furthest */
+    for (const [button, text] of [[".dk-over", "Overview O"], [".dk-g:last-child .dk:last-of-type", "Style S"]]) {
+      if (dock === "autohide") await page.mouse.move(720, 897);
+      await settled(page);
+      await page.locator(button).hover(); await settled(page);
+      await name("hovering " + button, text);
+    }
+    await page.mouse.move(5, 300); await settled(page);
+    assert.equal(await shownName(page), null, "the name goes when the mouse leaves");
+    await page.locator(".dk-over").focus(); await page.keyboard.press("Tab"); await page.keyboard.press("Shift+Tab"); await settled(page);
+    await name("Tab", "Overview O");
+    clean(problems);
+  }
 });
 
 /* ---------- what is inside: content, live sites, and file names ---------- */

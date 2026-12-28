@@ -232,14 +232,22 @@ function syncMusic(extra) {
     m.querySelectorAll(".mu-t, .m-t, .ccm-t").forEach((t) => (t.textContent = m.classList.contains("media") && !p ? "Music" : tr.t));
     m.querySelectorAll(".mu-play, .m-pp, .ccm-pp").forEach((b) => { b.innerHTML = p ? ICON.pause : ICON.play; b.setAttribute("aria-label", (p ? "Pause" : "Play") + " music (M)"); });
     m.querySelectorAll(".mu-list button").forEach((b) => b.classList.toggle("on", +b.dataset.i === player.i));
+    showTime(m);
   });
 }
-player.on(syncMusic);
-setInterval(() => {
+/* how far into the track it is */
+function showTime(root) {
   const s = player.pos();
-  document.querySelectorAll(".mu-prog i, .ccm-prog i").forEach((i) => (i.style.width = (s / LEN) * 100 + "%"));
-  document.querySelectorAll(".mu-p").forEach((p) => (p.textContent = fmt(s)));
-}, 500);
+  root.querySelectorAll(".mu-prog i, .ccm-prog i").forEach((i) => (i.style.width = (s / LEN) * 100 + "%"));
+  root.querySelectorAll(".mu-p").forEach((p) => (p.textContent = fmt(s)));
+}
+/* it moves only while music plays; a player opened while paused gets its time from syncMusic() */
+let timeT = 0;
+player.on(() => {
+  syncMusic();
+  clearInterval(timeT);
+  if (player.playing) timeT = setInterval(showTime, 500, document);
+});
 player.canvas(document.querySelector("#media canvas"));
 document.getElementById("m-pp").onclick = () => player.toggle();
 document.getElementById("m-open").onclick = () => toggleMusic(true);
@@ -298,7 +306,7 @@ const TOG = [
 ];
 function renderCC() {
   const up = Math.max(1, Math.round((Date.now() - t0) / 60000));
-  CC.innerHTML = `<div class="cc-head"><img src="${IMG.ME || ""}" alt=""><div><b>${SHELL_ID}</b><span>Up ${up} min · ${inWords(wm.S.ws.length)} workspaces</span></div>
+  CC.innerHTML = `<div class="cc-head"><img src="${IMG.ME || ""}"${dims(IMG.ME)} alt=""><div><b>${SHELL_ID}</b><span>Up ${up} min · ${inWords(wm.S.ws.length)} workspaces</span></div>
       <button type="button" class="ib" data-cc="rice" aria-label="Appearance" title="Appearance">${ICON.sliders}</button><button type="button" class="ib" data-cc="power" aria-label="Session menu" title="Session menu (E)">${ICON.power}</button></div>
     <div class="cc-tg">${TOG.map(([k, ic, n, s, on]) => `<button type="button" data-t="${k}" class="${on() ? "on" : ""}" aria-pressed="${on()}">${ic}<b>${n}</b><span>${s}</span></button>`).join("")}</div>
     <div class="cc-media"><canvas data-bars="12" aria-hidden="true"></canvas><div class="ccm-m"><b class="ccm-t"></b><span>Made live in your browser</span><div class="ccm-prog"><i></i></div></div>
@@ -444,6 +452,38 @@ wm.onChange(() => {
   const d = document.querySelector(".dock"), g = d && d.querySelector(".dk-g.current");
   if (g && d.scrollWidth > d.clientWidth) d.scrollTo({ left: g.offsetLeft - (d.clientWidth - g.offsetWidth) / 2 });
 });
+/* a button reached with Tab scrolls fully into view. Chrome does this only for one that is wholly out of sight, and leaves a button showing even 2 px where it is.
+   Scrolling to where it already is stops a slide still under way from carrying the button off again */
+document.querySelector(".dock").addEventListener("focusin", (e) => {
+  if (!e.target.matches(":focus-visible")) return;
+  const d = e.currentTarget, r = e.target.getBoundingClientRect(), v = d.getBoundingClientRect(), z = parseFloat(getComputedStyle(desk).zoom) || 1, room = 8 * z;
+  const off = Math.min(0, r.left - room - v.left) || Math.max(0, r.right + room - v.right);
+  d.scrollTo({ left: d.scrollLeft + off / z });
+});
+
+/* ---------- auto-hidden dock: its own edge brings it up at once (:hover in index.html), and so does resting the mouse in the 24 px above that ----------
+   Nothing is laid over the windows for this, so a click there still lands, and a finger never sets it off */
+{
+  const dock = document.querySelector(".dock"), ABOVE = 24, EDGE = 8, REST = 250;
+  let wait = 0;
+  const near = (e) => {
+    if (e.pointerType !== "mouse" || !desk.classList.contains("dock-hide") || wm.S.overview || wm.isFullscreen()) return false;
+    /* offsetTop ignores `translate`, so this is about where the dock hides, not where it has got to */
+    const d = dock.getBoundingClientRect(), z = parseFloat(getComputedStyle(desk).zoom) || 1, y = (e.clientY - desk.getBoundingClientRect().top) / z;
+    return e.clientX >= d.left && e.clientX <= d.right && y >= dock.offsetTop + dock.offsetHeight - EDGE - ABOVE;
+  };
+  const stop = () => { clearTimeout(wait); wait = 0; };
+  const down = () => { stop(); dock.classList.remove("peek"); };
+  addEventListener("pointermove", (e) => {
+    if (!near(e)) return down();
+    /* not while dragging, in a floating window, or with a pop-up or the control centre over the desk */
+    if (wait || e.buttons || dock.classList.contains("peek") || !(e.target === desk || e.target.closest?.(".viewport, .dock")) || e.target.closest?.(".float-layer")) return;
+    wait = setTimeout(() => { wait = 0; dock.classList.add("peek"); }, REST);
+  });
+  /* pressing something there means it was not the dock the mouse was after */
+  addEventListener("pointerdown", stop, true);
+  document.documentElement.addEventListener("pointerleave", down);
+}
 
 /* ---------- right-click menu: one menu for the desktop, the windows, the dock, and the workspace pills ---------- */
 const CM = document.createElement("div");

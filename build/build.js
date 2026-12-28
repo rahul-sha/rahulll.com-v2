@@ -3,6 +3,7 @@
    typesets the resume PDF, and copies the shell. Run with `npm run build`; Vercel runs the same command. */
 const fs = require("fs"), path = require("path");
 const yaml = require("js-yaml"), { marked } = require("marked"), sharp = require("sharp"), PDFDocument = require("pdfkit");
+const { plain } = require("./plain.js");
 
 const ROOT = path.resolve(__dirname, ".."), CONTENT = path.join(ROOT, "content"), DIST = path.join(ROOT, "dist");
 const problems = [];
@@ -56,26 +57,27 @@ function image(kind, id, file, where, opts = {}) {
   imageJobs.push({ src, out, max: opts.max || 1200, quality: opts.quality || 82 });
   return out;
 }
+/* the same image again at another size, named with an ending such as "-sm" */
+function copyOf(out, ending, max, quality) {
+  const j = imageJobs.find((x) => x.out === out && x.src);
+  if (!j) return out;
+  const other = out.replace(/\.webp$/, `${ending}.webp`);
+  imageJobs.push({ src: j.src, out: other, max, quality });
+  return other;
+}
 /* a smaller copy for tiles and cards, which show the image at a few hundred pixels */
-function thumb(out) {
-  const j = imageJobs.find((x) => x.out === out && x.src);
-  if (!j) return out;
-  const small = out.replace(/\.webp$/, "-sm.webp");
-  imageJobs.push({ src: j.src, out: small, max: 560, quality: 78 });
-  return small;
-}
+const thumb = (out) => copyOf(out, "-sm", 560, 78);
+/* for a screenshot shown across a window: a phone's sharp screen, or a normal screen, needs about this much */
+const midCopy = (out) => copyOf(out, "-md", 1200, 82);
 /* the untouched-size copy a screenshot opens to in a new tab */
-function fullCopy(out) {
-  const j = imageJobs.find((x) => x.out === out && x.src);
-  if (!j) return out;
-  const big = out.replace(/\.webp$/, "-full.webp");
-  imageJobs.push({ src: j.src, out: big, max: 2400, quality: 86 });
-  return big;
+const fullCopy = (out) => copyOf(out, "-full", 2400, 86);
+/* width and height of every converted image, by its path, so the page can hold its space before it loads */
+async function sizes() {
+  const all = {};
+  for (const j of imageJobs) if (j.src) all[j.out] = await size(j);
+  return all;
 }
-/* width and height of a converted image, so the page can hold its space before it loads */
-async function size(out) {
-  const j = imageJobs.find((x) => x.out === out && x.src);
-  if (!j) return null;
+async function size(j) {
   const m = await sharp(j.src).metadata(), turned = (m.orientation || 1) >= 5;
   const w = turned ? m.height : m.width, h = turned ? m.width : m.height, k = Math.min(1, j.max / Math.max(w, h));
   return [Math.round(w * k), Math.round(h * k)];
@@ -209,9 +211,9 @@ async function main() {
   const ME = { name: about.fm.name, role: about.fm.role, place: about.fm.place, line: ap[0] || "", voice: ap[1] || "", links: (about.fm.links || []).map((l) => [l.name, l.url]), email: about.fm.email || "" };
   const ABOUT = { headline: about.fm.headline || "", employer: about.fm.employer || "", open_to: about.fm.open_to || "", image: image("about", "", about.fm.image, "content/about/index.md", { max: 600 }) };
   const PROJECTS = projects(), PRINTS = prints(), SITES = sites();
-  for (const p of PROJECTS.concat(PRINTS)) { p.thumb = p.img ? thumb(p.img) : ""; p.size = p.img ? await size(p.img) : null; }
+  for (const p of PROJECTS.concat(PRINTS)) p.thumb = p.img ? thumb(p.img) : "";
   /* media slots show a small copy and keep the full size for the viewer */
-  for (const p of PROJECTS) for (const m of p.media) if (m.file && m.kind !== "video") { m.thumb = thumb(m.file); m.size = await size(m.file); }
+  for (const p of PROJECTS) for (const m of p.media) if (m.file && m.kind !== "video") m.thumb = thumb(m.file);
   const tuple = (r) => [r.dates || "", r.title || "", r.place || "", r.line || ""];
   const JOBS = (resume.fm.jobs || []).map(tuple), STUDY = (resume.fm.study || []).map(tuple), TOOLS = (resume.fm.tools || []).map((t) => [t, 0]);
   /* the Projects list: one line each, and the window it opens (an app such as prints, or site-<name> for a site) */
@@ -227,7 +229,7 @@ async function main() {
   const SKILLS = Object.fromEntries(Object.entries(STAGE).map(([k, v]) => [v, { tools: (stages[k] || {}).tools || [], proof: ((stages[k] || {}).proof || []).filter((id) => { const ok = PROJECTS.some((p) => p.id === id); if (!ok) fail("content/skills.md", `proof "${id}" is not a project id`); return ok; }) }]));
   const BEYOND = (skills.fm.beyond || []).map((b) => [b.name, b.line, b.opens]);
   const LAB = (lab.fm.services || []).map((x) => [x.name, x.line, x.accent || "a2"]), DEVICES = (lab.fm.devices || []).map((x) => [x.name, x.line]);
-  const HOME = (home.fm.dashboards || []).map((d, i) => { need(d, ["name"], `content/home/index.md dashboard ${i + 1}`); const img = image("home", "", d.image, "content/home/index.md", { max: 1600, quality: 84 }); return { name: d.name, line: d.line || "", img, full: img ? fullCopy(img) : "", alt: d.alt || `${d.name} dashboard` }; });
+  const HOME = (home.fm.dashboards || []).map((d, i) => { need(d, ["name"], `content/home/index.md dashboard ${i + 1}`); const img = image("home", "", d.image, "content/home/index.md", { max: 1600, quality: 84 }); return { name: d.name, line: d.line || "", img, thumb: img ? thumb(img) : "", mid: img ? midCopy(img) : "", full: img ? fullCopy(img) : "", alt: d.alt || `${d.name} dashboard` }; });
   const GAMES = { steam: games.fm.steam || "", library: games.fm.library || null, showcase: games.fm.showcase || [], now: games.fm.now || [], alltime: games.fm.alltime || [], kit: games.fm.kit || [] };
   const FLAGSHIPS = PROJECTS.filter((p) => p.flagship).map((p) => p.id), START_OPEN = PROJECTS.filter((p) => p.startOpen).map((p) => p.id);
   for (const p of PROJECTS) { delete p.flagship; delete p.startOpen; }
@@ -247,7 +249,7 @@ async function main() {
   let day = new Date().toISOString().slice(0, 10);
   try { day = require("child_process").execSync("git log -1 --format=%cs", { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || day; } catch (_) {}
   const VERSION = { number: require(path.join(ROOT, "package.json")).version, date: day, day: new Date(day + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) };
-  const out = Object.entries({ VERSION, ME, ABOUT, IMG: { ME: ABOUT.image }, FLAGSHIPS, START_OPEN, SKILLS, SKILLS_NOTE: html(skills.body), BEYOND, PROJECTS, PRINTS, SITES, JOBS, STUDY, TOOLS, RESUME, LAB, LAB_PAGE: { heading: lab.fm.heading || "Homelab" }, LAB_NOTE: inline(lab.body), DEVICES, HOME, HOME_PAGE: { heading: home.fm.heading || "Smart home" }, HOME_NOTE: inline(home.body), GAMES, GAMES_NOTE: inline(games.body), PRINTS_PAGE: { makerworld: printsPage.fm.makerworld || "", cad: printsPage.fm.cad || "" }, PRINTS_NOTE: inline(printsPage.body) })
+  const out = Object.entries({ VERSION, ME, ABOUT, IMG: { ME: ABOUT.image }, SIZES: await sizes(), FLAGSHIPS, START_OPEN, SKILLS, SKILLS_NOTE: html(skills.body), BEYOND, PROJECTS, PRINTS, SITES, JOBS, STUDY, TOOLS, RESUME, LAB, LAB_PAGE: { heading: lab.fm.heading || "Homelab" }, LAB_NOTE: inline(lab.body), DEVICES, HOME, HOME_PAGE: { heading: home.fm.heading || "Smart home" }, HOME_NOTE: inline(home.body), GAMES, GAMES_NOTE: inline(games.body), PRINTS_PAGE: { makerworld: printsPage.fm.makerworld || "", cad: printsPage.fm.cad || "" }, PRINTS_NOTE: inline(printsPage.body) })
     .map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join("\n");
   fs.writeFileSync(path.join(DIST, "site/content.js"), `/* Generated by build/build.js from the content/ folders. Do not edit; edit the Markdown instead. */\n${out}\n`);
   for (const f of fs.readdirSync(path.join(ROOT, "site"))) fs.copyFileSync(path.join(ROOT, "site", f), path.join(DIST, "site", f));
@@ -271,7 +273,7 @@ async function main() {
   fs.cpSync(path.join(CMS, "chunks"), path.join(DIST, "admin/chunks"), { recursive: true, filter: (f) => !f.endsWith(".map") });
   fs.writeFileSync(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${SITE}/sitemap.xml\n`);
   await runImages();
-  await resumePdf({ jobs: JOBS, study: STUDY, tools: TOOLS.map(([t]) => t), projects: RESUME_PROJECTS.map(([n, l, , h]) => [n, l, h]), projectsNote: RESUME.note }, { ...ME, link: "" }, path.join(DIST, "site/resume.pdf"));
+  await resumePdf({ jobs: JOBS, study: STUDY, tools: TOOLS.map(([t]) => t), projects: RESUME_PROJECTS.map(([n, l, , h]) => [n, l, h]), projectsNote: RESUME.note }, { ...ME, line: plain(ME.line) }, path.join(DIST, "site/resume.pdf"));
   console.log(`Built dist/: ${PROJECTS.length} projects, ${PRINTS.length} prints, ${SITES.length} sites, ${imageJobs.length} images, resume.pdf.${todo.length ? ` ${todo.length} bracketed notes hidden; run npm test to list them.` : ""}`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

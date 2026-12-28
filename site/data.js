@@ -15,5 +15,7 @@ const inWords = (n) => ["no", "one", "two", "three", "four", "five", "six", "sev
 const PRINTER = (() => { const n = {}; PRINTS.forEach((p) => p.printer && (n[p.printer] = (n[p.printer] || 0) + 1)); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "[printer]"; })();
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/* the width and height of a picture the build made, as attributes, so its space is held before it loads. A rule that sets only its width in CSS also needs height: auto */
+const dims = (src) => (SIZES[src] ? ` width="${SIZES[src][0]}" height="${SIZES[src][1]}"` : "");
 /* how much of the right-hand side the phone rail takes, in px; 0 when there is no rail. index.html sets it */
 const railRoom = () => parseFloat(getComputedStyle(document.querySelector(".bar")).scrollMarginRight) || 0;

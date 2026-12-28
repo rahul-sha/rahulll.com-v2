@@ -90,6 +90,12 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: when the browser's storage is full, a failed `setItem` keeps the old value, so remove it if it would be wrong to bring it back.
 - 2026-12-28: headless Chromium hides scroll bars, so a stray one goes unseen (the icons-only dock had one up to 1.2.9). Compare `scrollWidth` with `clientWidth`, or launch with `ignoreDefaultArgs: ["--hide-scrollbars"]`.
 - 2026-12-28: the dock's `overflow-x: auto` cuts off anything above or beside it, so what must show outside it goes on `#desk`, as the name label `.dk-float` does (`site/desk.js`). The `.dk-tip` inside each button only holds the words.
+- 2026-12-28: Chrome scrolls a button reached with Tab into view only when it is wholly out of sight; one showing even 2 px stays cut off. The dock's `focusin` handler in `site/desk.js` does the rest.
+- 2026-12-28: `dims(src)` (`site/data.js`) gives a picture its `width` and `height` from `SIZES`, which the build writes. Those two act as CSS, so a rule that sets only the width also needs `height: auto`, or the picture stretches.
+- 2026-12-28: pointer positions are screen pixels, but `#desk` is zoomed: divide by the zoom before moving anything inside it, as `slide(dx / tz)` does.
+- 2026-12-28: nothing is laid over the windows to catch the mouse above a hidden dock, since it would take their clicks. A `pointermove` listener in `site/desk.js` adds `.peek`, for a mouse only.
+- 2026-12-28: `ME.line` is HTML, so anything that is not a web page, such as the PDF, needs `plain()` from `build/plain.js` first.
+- 2026-12-28: five clips were made smaller once, with ffmpeg's two-pass x264. The originals are in git at `35e0373`: always start from those, never from the smaller copies. Graphs and thin lines need `no-dct-decimate` and `no-fast-pskip`, or ghosts of old numbers stay behind.
 
 ## Open items worth knowing
 

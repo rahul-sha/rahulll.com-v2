@@ -281,6 +281,13 @@ test("a swipe with nowhere to go, or with a second finger, never leaves the wind
   await touch("touchStart", [160, 250], [200, 400]);
   await touch("touchEnd"); await settled(page);
   assert.deepEqual([await adrift(page), (await keys(page)).using], [0, "skills"], "a second finger does not stop the first one's swipe");
+  /* a swipe the page never sees the end of, because what the finger was on is gone; phones then give the next finger the same number */
+  await touch("touchStart", [300, 250]);
+  await touch("touchMove", [260, 250]); await touch("touchMove", [200, 250]);
+  await page.evaluate(() => document.elementFromPoint(300, 250).closest(".win").querySelectorAll(".wb > *").forEach((el) => el.remove()));
+  await touch("touchEnd"); await settled(page);
+  await touch("touchStart", [100, 600]); await touch("touchMove", [100, 590]); await touch("touchEnd"); await settled(page);
+  assert.deepEqual([await adrift(page), (await keys(page)).using], [0, "skills"], "the next touch starts afresh");
   clean(problems);
 });
 

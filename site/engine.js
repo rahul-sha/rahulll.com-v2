@@ -708,7 +708,8 @@ function Niri(opts) {
   /* only the finger that started counts, until it lifts; a second one changes nothing */
   const finger = (list) => [...list].find((t) => t.identifier === tid);
   vp.addEventListener("touchstart", (e) => {
-    if (S.overview || (tid !== null && finger(e.touches))) return;
+    /* phones reuse a finger's number once it has lifted, so one that lands with the old number is a new finger */
+    if (S.overview || (tid !== null && finger(e.touches) && !finger(e.changedTouches))) return;
     /* the last swipe never ended, because the page dropped what the finger was on */
     if (strip) { letGo(); update(); }
     const t = e.changedTouches[0]; tid = t.identifier; tx = t.clientX; ty = t.clientY; lock = t.target.closest(".float-layer, input[type=range]") ? "off" : null;

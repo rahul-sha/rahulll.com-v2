@@ -313,13 +313,16 @@ function Niri(opts) {
       front(c);
       const sx = e.clientX, sy = e.clientY, f = { ...c.float }, z = zoom();
       c.el.classList.add("dragging");
+      /* follow only the finger that started the drag */
       const mv = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
         if (mode === "move") { c.float.x = f.x + (ev.clientX - sx) / z; c.float.y = f.y + (ev.clientY - sy) / z; }
         else { c.float.w = f.w + (ev.clientX - sx) / z; c.float.h = f.h + (ev.clientY - sy) / z; }
         layoutFloats();
       };
-      const up = () => { c.el.classList.remove("dragging"); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
-      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+      /* a phone can cancel a touch instead of finishing it, and that ends the drag too */
+      const up = (ev) => { if (ev.pointerId !== e.pointerId) return; c.el.classList.remove("dragging"); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
     };
     c.el.querySelector(".tb").addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) start(e, "move"); });
     c.el.querySelector(".rz").addEventListener("pointerdown", (e) => start(e, "size"));
@@ -532,8 +535,9 @@ function Niri(opts) {
       else { edge = dir; edgeT = now; fresh = false; bump(dir); }
     }
   }, { passive: false });
+  /* a touch that starts on a floating window or a slider belongs to it, so it never swipes the desk */
   let tx = 0, ty = 0, lock = null;
-  vp.addEventListener("touchstart", (e) => { if (S.overview) return; tx = e.touches[0].clientX; ty = e.touches[0].clientY; lock = null; }, { passive: true });
+  vp.addEventListener("touchstart", (e) => { if (S.overview) return; const t = e.touches[0]; tx = t.clientX; ty = t.clientY; lock = t.target.closest(".float-layer, input[type=range]") ? "off" : null; }, { passive: true });
   vp.addEventListener("touchmove", (e) => {
     if (S.overview) return;
     const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty;
@@ -547,6 +551,7 @@ function Niri(opts) {
     if (Math.abs(dx) > 50) { const dir = dx < 0 ? 1 : -1; if (atEdge(dir)) spill(dir); else stepCol(dir); } else update();
     lock = null;
   });
+  vp.addEventListener("touchcancel", () => { if (lock !== "x") return; lock = null; W().strip.style.transition = ""; update(); });
   /* mouse: press and drag on the desktop or a tiled title bar to slide the strip, like a swipe.
      Inside a window, press and hold still for a moment first, so selecting text and clicking keep working. */
   /* resting the mouse in the outer 5 percent at the left or right, within the middle three fifths of the height, brings the next window that way into focus, and keeps stepping while it stays there */

@@ -15,3 +15,5 @@ const inWords = (n) => ["no", "one", "two", "three", "four", "five", "six", "sev
 const PRINTER = (() => { const n = {}; PRINTS.forEach((p) => p.printer && (n[p.printer] = (n[p.printer] || 0) + 1)); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "[printer]"; })();
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/* how much of the right-hand side the phone rail takes, in px; 0 when there is no rail. index.html sets it */
+const railRoom = () => parseFloat(getComputedStyle(document.querySelector(".bar")).scrollMarginRight) || 0;

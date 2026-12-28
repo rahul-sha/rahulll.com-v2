@@ -120,7 +120,9 @@ body { font: 15px/1.55 var(--ui); background: var(--bg); }
 .tb-b button { border-radius: calc(var(--r) * .6); color: var(--mute); }
 .tb-b button:hover { background: var(--surf2); color: var(--fg); }
 .wb { padding: 4px 22px 22px; }
-.tb-b button, .ib, .clock, .chipb, .dk { transition-duration: .2s; }
+/* name what fades: with only a duration, sizes animate too, and anything measured after a rotation is measured half-way */
+.tb-b button, .ib, .clock, .chipb { transition: background .2s, color .2s, border-radius .2s; }
+.dk { transition-duration: .2s; }
 .ws-empty kbd, kbd { font: 600 12px var(--mono); padding: 1px 6px; border-radius: calc(var(--r) * .4); background: var(--surf2); border: 1px solid var(--line); color: var(--fg); }
 .overview .ws { scale: .9; }
 .overview .ws.current .ws-label { color: var(--a2-ink, var(--a2)); }
@@ -412,11 +414,11 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 .dock-hide .hello { bottom: 24px; }
 
 /* phones: the top bar becomes a rail floating on the right, just above the dock, within thumb reach; no clock. The guide leaves room for it (desk.js) */
-#desk.phone { grid-template-rows: max(8px, env(safe-area-inset-top)) minmax(0, 1fr) auto; }
+#desk.phone { --rail-w: 64px; grid-template-rows: max(8px, env(safe-area-inset-top)) minmax(0, 1fr) auto; }
 .phone > .viewport { grid-row: 2; } .phone > .dock { grid-row: 3; }
 #desk.phone > .bar { position: absolute; z-index: 40; }
-/* --rail-rest is how high the rail rests with nothing added. scroll-margin-bottom only carries it to desk.js: it shows nothing and never animates, so it can be read while the rail slides */
-.phone .bar, .phone.bar-attached .bar { --rail-rest: calc(max(8px, env(safe-area-inset-bottom)) + 76px); scroll-margin-bottom: var(--rail-rest); right: max(6px, env(safe-area-inset-right)); bottom: calc(var(--rail-rest) + var(--rail-y, 0px)); transition: bottom .28s var(--ease, ease); margin: 0; flex-direction: column; gap: 6px; min-height: 0; padding: 6px; border-radius: var(--r); border-width: 1px; box-shadow: 0 10px 30px rgb(0 0 0 / .28); }
+/* --rail-rest is how high the rail rests with nothing added, and --rail-w how wide it is. The scroll margins only carry them to the scripts (railStops in desk.js, railRoom in data.js): they show nothing and never animate, so they can be read while the rail slides */
+.phone .bar, .phone.bar-attached .bar { --rail-rest: calc(max(8px, env(safe-area-inset-bottom)) + 76px); --rail-side: max(6px, env(safe-area-inset-right)); scroll-margin-bottom: var(--rail-rest); scroll-margin-right: calc(var(--rail-side) + var(--rail-w)); right: var(--rail-side); bottom: calc(var(--rail-rest) + var(--rail-y, 0px)); transition: bottom .28s var(--ease, ease); margin: 0; flex-direction: column; gap: 6px; min-height: 0; padding: 6px; border-radius: var(--r); border-width: 1px; box-shadow: 0 10px 30px rgb(0 0 0 / .28); }
 /* the rail matches the dock: its corners follow the Appearance radius, its buttons the dock buttons' */
 .phone .bar .ib, .phone .pill { border-radius: calc(var(--r) * .7); } .phone .pills { border-radius: calc(var(--r) * .8); } .phone .pill b { border-radius: calc(var(--r) * .5); }
 .phone.dock-hide .bar { --rail-rest: calc(max(8px, env(safe-area-inset-bottom)) + 16px); }
@@ -444,6 +446,15 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 .phone .chip, .phone .about-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .phone .b-right { padding-top: 6px; border-top: 1px solid var(--line); }
 .phone .bar .b-sec:has(> .clock) { display: none; }
+/* a small phone held sideways is too low for the rail in one column: the same buttons, at the same size, stand in two under the grip */
+@media (max-height: 420px) {
+  #desk.phone { --rail-w: 114px; }
+  .phone .bar, .phone.bar-attached .bar { display: grid; grid-template-columns: auto auto; justify-items: center; }
+  .phone .grip { grid-column: 1 / -1; }
+  .phone .bar .b-left, .phone .bar .b-right { display: contents; }
+  .phone .pills { grid-area: 2 / 1 / span 3; }
+  .phone .bar .ib { grid-column: 2; }
+}
 /* an attached bar brings the dock with it: flush to the bottom edge, full width */
 .bar-attached .dock, .phone.bar-attached .dock { margin: 0; max-width: none; width: 100%; border-radius: 0; border-width: 1px 0 0; justify-content: center; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 .bar-attached.dock-hide .dock { margin: 0; }
@@ -457,8 +468,8 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 .phone .cs-body aside { display: none; }
 .phone .si { grid-template-columns: 90px minmax(0, 1fr); }
 .phone .si-prev { height: 80px; }
-.phone .hello { bottom: 76px; left: 8px; translate: none; max-width: calc(100% - 72px); }
-.phone .toasts { top: 12px; right: 64px; width: auto; left: 12px; }
+.phone .hello { bottom: 76px; left: 8px; translate: none; max-width: calc(100% - var(--rail-w) - 8px); }
+.phone .toasts { top: 12px; right: var(--rail-w); width: auto; left: 12px; }
 .phone .ss-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 </style>
 <link rel="stylesheet" href="site/desk.css">

@@ -82,12 +82,15 @@ function openViewer(api, t, accent) {
   const img = t.querySelector("img"), file = t.dataset.view, label = img.alt;
   const nw = +t.dataset.w || img.naturalWidth || 1200, nh = +t.dataset.h || img.naturalHeight || 800, S = api.S;
   /* on a phone the window keeps clear of the right-hand rail, like the guide does */
-  const maxW = S.phone ? S.W - 86 : S.W - 96, maxH = S.H - (S.phone ? 16 : 96) - CHROME.tb - CHROME.cap, k = Math.min(maxW / nw, maxH / nh, 1);
-  const w = Math.max(240, Math.round(nw * k)), h = Math.round(nh * k) + CHROME.tb + CHROME.cap;
-  const c = api.open({ key: "view-" + file, title: label, icon: ICON.image, accent, kind: "viewer", floating: true, float: { w, h, x: S.phone ? "left" : "centre", y: "centre" },
+  let extra = CHROME.tb + CHROME.cap;
+  const float = () => {
+    const maxW = S.W - (S.phone ? railRoom() + 24 : 96), maxH = S.H - (S.phone ? 16 : 96) - CHROME.tb - CHROME.cap, k = Math.min(maxW / nw, maxH / nh, 1);
+    return { w: Math.max(240, Math.round(nw * k)), h: Math.round(nh * k) + extra, x: S.phone ? "left" : "centre", y: "centre" };
+  };
+  /* the title bar and the caption have other heights on a phone, so trim the window to the picture plus their real height each time it is laid out */
+  const onLayout = (c) => { const v = c.el.querySelector(".tb").offsetHeight + c.el.querySelector("figcaption").offsetHeight; if (v !== extra) { extra = v; api.update(); } };
+  api.open({ key: "view-" + file, title: label, icon: ICON.image, accent, kind: "viewer", floating: true, float, onLayout,
     render: (b) => { b.innerHTML = `<figure class="viewer"><img src="${file}" alt="${esc(label)}" decoding="async"><figcaption><span>${esc(label)}</span><a href="${file}" target="_blank" rel="noopener">${ICON.ext} Full size</a></figcaption></figure>`; } });
-  /* once the chrome has a real height, trim the window to the picture plus title bar and caption, and re-centre it */
-  requestAnimationFrame(() => { if (!c.float) return; const extra = c.el.querySelector(".tb").offsetHeight + c.el.querySelector("figcaption").offsetHeight; c.float.h = Math.round(nh * k) + extra; c.float.y = (S.H - c.float.h) / 2; api.update(); });
 }
 const viewClick = (api, accent) => (e) => { const t = e.target.closest("[data-view]"); if (t) openViewer(api, t, accent); };
 function renderProject2(b, api, p) {

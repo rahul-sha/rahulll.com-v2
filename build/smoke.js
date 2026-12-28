@@ -252,6 +252,97 @@ test("the key that skips the intro does nothing else", async (t) => {
   clean(problems);
 });
 
+/* ---------- touch, rotation, and sizing: mistakes fixed in version 1.2.7 ---------- */
+/* one finger or more, as [x, y] pairs; real touch input, for the reason above */
+const fingers = async (page, ctx) => {
+  const cdp = await ctx.newCDPSession(page);
+  return (type, ...at) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) });
+};
+/* how far the windows sit from where they belong, in px */
+const adrift = (page) => page.evaluate(() => Math.round(new DOMMatrix(getComputedStyle(document.querySelector(".ws.current .strip")).transform).e + wm.current().cam));
+/* where every window, the bar, and the dock are, in px */
+const places = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".ws.current .win, .float-layer .win, .kiosk-layer .win, .bar, .dock")].map((el) => {
+  const r = el.getBoundingClientRect();
+  return [el.dataset.key || el.className.split(" ")[0], [r.left, r.top, r.width, r.height].map(Math.round)];
+})));
+const resize = async (page, width, height) => { await page.setViewportSize({ width, height }); await settled(page); };
+const guide = '.win[data-key="guide"]';
+
+test("a swipe with nowhere to go, or with a second finger, never leaves the window off-centre", async (t) => {
+  const { page, problems, ctx } = await desk(t, { width: 390, height: 844, touch: true, saved: QUICK });
+  const touch = await fingers(page, ctx);
+  await touch("touchStart", [150, 250]);
+  for (let i = 1; i <= 6; i++) await touch("touchMove", [150 + 25 * i, 250]);
+  assert.ok(await adrift(page) > 100, "the window follows the finger");
+  await touch("touchEnd"); await settled(page);
+  assert.deepEqual([await adrift(page), (await keys(page)).using], [0, "about"], "a swipe right on the first window slides back");
+  await touch("touchStart", [250, 250]);
+  for (let i = 1; i <= 6; i++) await touch("touchMove", [250 - 15 * i, 250]);
+  await touch("touchStart", [160, 250], [200, 400]);
+  await touch("touchEnd"); await settled(page);
+  assert.deepEqual([await adrift(page), (await keys(page)).using], [0, "skills"], "a second finger does not stop the first one's swipe");
+  clean(problems);
+});
+
+test("after a rotation everything sits where it would have opened", async (t) => {
+  const phone = { width: 390, height: 844, touch: true, still: true, saved: QUICK }, side = { ...phone, width: 844, height: 390 };
+  const [{ page, problems }, { page: fresh }] = await Promise.all([desk(t, phone), desk(t, side)]);
+  for (const p of [page, fresh]) { await p.locator(guide).waitFor(); await press(p, "s"); }
+  const upright = await places(page), sideways = await places(fresh);
+  assert.ok(upright.guide && upright.settings, "the Guide and Appearance are open");
+  await resize(page, 844, 390);
+  assert.deepEqual(await places(page), sideways, "sideways");
+  await resize(page, 390, 844);
+  assert.deepEqual(await places(page), upright, "and back upright");
+  await press(page, "1", "Shift+F");
+  const border = () => page.evaluate(() => document.querySelector(".kiosk-layer .win").offsetLeft);
+  assert.equal(await border(), 6);
+  await resize(page, 844, 390);
+  assert.equal(await border(), 12, "a fullscreen window takes the wider border");
+  clean(problems);
+});
+
+test("the phone rail fits, and leaves the Guide's corner free", async (t) => {
+  for (const [width, height] of [[390, 844], [664, 390]]) {
+    const { page, problems } = await desk(t, { width, height, touch: true, still: true, saved: QUICK });
+    await page.locator(guide).waitFor();
+    const { rail, corner } = await page.evaluate((g) => {
+      const r = document.querySelector(g + " .rz").getBoundingClientRect(), b = document.querySelector(".bar").getBoundingClientRect();
+      return { rail: b.top >= 0 && b.bottom <= document.querySelector(".dock").getBoundingClientRect().top, corner: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).className };
+    }, guide);
+    assert.equal(rail, true, `the whole rail shows at ${width} x ${height}`);
+    assert.equal(corner, "rz", `nothing covers the corner at ${width} x ${height}`);
+    clean(problems);
+  }
+});
+
+test("the first tap on a hidden dock only brings it up", async (t) => {
+  const { page, problems } = await desk(t, { width: 390, height: 844, touch: true, saved: { ...QUICK, dock: "autohide" } });
+  await page.touchscreen.tap(185, 841); await settled(page);
+  assert.equal((await keys(page)).using, "about", "nothing opens unseen");
+  await page.locator('.dk[data-app="skills"]').tap(); await settled(page);
+  assert.equal((await keys(page)).using, "skills", "the next tap presses a button");
+  clean(problems);
+});
+
+test("a floating window keeps the place it was dragged to, and tiling it ends the drag", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: QUICK });
+  await page.locator(guide).waitFor();
+  const hold = async () => { const b = await page.locator(guide + " .tb").boundingBox(); await page.mouse.move(b.x + 60, b.y + 12); await page.mouse.down(); return b; };
+  let b = await hold();
+  await page.mouse.move(b.x - 300, b.y - 200, { steps: 4 }); await page.mouse.up();
+  const { guide: put } = await places(page);
+  assert.ok(put[0] < b.x - 300, "it follows the mouse");
+  await resize(page, 390, 844); await resize(page, 1440, 900);
+  assert.deepEqual((await places(page)).guide, put, "it is back in the same place after a small screen");
+  b = await hold();
+  await page.mouse.move(b.x + 80, b.y + 30);
+  await page.keyboard.press("Shift+V");
+  await page.mouse.move(b.x + 200, b.y + 90, { steps: 4 }); await page.mouse.up(); await settled(page);
+  assert.equal((await win(page, "guide")).floating, false);
+  clean(problems);
+});
+
 /* ---------- what is inside: content, live sites, and file names ---------- */
 test("plain text from content shows as typed, and build-made HTML is not escaped twice", async (t) => {
   /* every plain field gets a tag and an ampersand; every HTML field gets a ready-made one */

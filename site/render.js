@@ -7,13 +7,13 @@ const stageOrder = Object.keys(CATS);
 function renderAbout2(b, api) {
   b.innerHTML = `<div class="about">
     <img class="about-me" src="${IMG.ME}" alt="Portrait of ${esc(ME.name)}" fetchpriority="high">
-    <p class="kicker">${ME.role}, ${ME.place}</p>
-    <h1 class="about-h">${ABOUT.headline}</h1>
+    <p class="kicker">${esc(ME.role)}, ${esc(ME.place)}</p>
+    <h1 class="about-h">${esc(ABOUT.headline)}</h1>
     <p class="lede">${ME.line}</p>
     <p>${ME.voice}</p>
-    <p class="now"><b>Currently</b> ${ME.role} at ${ABOUT.employer}.${ABOUT.open_to ? ` <span>${ABOUT.open_to}</span>` : ""}</p>
+    <p class="now"><b>Currently</b> ${esc(ME.role)} at ${esc(ABOUT.employer)}.${ABOUT.open_to ? ` <span>${esc(ABOUT.open_to)}</span>` : ""}</p>
     <div class="stages">${stageOrder.map((k) => `<button type="button" data-stage="${k}" style="${hueStyle(CATS[k].hue)}"><i></i>${CATS[k].verb}</button>`).join("")}</div>
-    <p class="about-links">${ME.links.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</p>
+    <p class="about-links">${ME.links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("")}</p>
     <p class="about-rev" aria-label="Site version ${esc(VERSION.number)}, updated ${esc(VERSION.day)}"><span><small>Rev</small><b>${esc(VERSION.number)}</b></span><span><small>Updated</small><time datetime="${esc(VERSION.date)}">${esc(VERSION.day)}</time></span></p>
   </div>`;
   b.querySelector(".stages").addEventListener("click", (e) => { const t = e.target.closest("[data-stage]"); if (t) openProjects(api, t.dataset.stage); });
@@ -24,10 +24,10 @@ function openProjects(api, stage) { api.open("projects"); const w = api.find("pr
 function renderSkills(b, api) {
   b.innerHTML = `<div class="skills"><p class="kicker">Skills</p><h2>What I use at each stage, and the work that proves it</h2>
     <div class="sk-grid">${stageOrder.map((k) => `<section class="sk" style="${hueStyle(CATS[k].hue)}"><h3><i></i>${CATS[k].verb}</h3>
-      <ul class="sk-tools">${SKILLS[k].tools.map((t) => `<li>${t}</li>`).join("")}</ul>
-      <p class="sk-p">Proof</p><ul class="sk-proof">${SKILLS[k].proof.map((id) => `<li><button type="button" data-p="${id}">${projById(id).title}</button></li>`).join("")}</ul></section>`).join("")}</div>
+      <ul class="sk-tools">${SKILLS[k].tools.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <p class="sk-p">Proof</p><ul class="sk-proof">${SKILLS[k].proof.map((id) => `<li><button type="button" data-p="${id}">${esc(projById(id).title)}</button></li>`).join("")}</ul></section>`).join("")}</div>
     <h3 class="sk-h">Beyond engineering</h3>
-    <ul class="sk-beyond">${BEYOND.map(([n, d, app]) => `<li><button type="button" data-app="${app}"><b>${n}</b><span>${d}</span></button></li>`).join("")}</ul>
+    <ul class="sk-beyond">${BEYOND.map(([n, d, app]) => `<li><button type="button" data-app="${esc(app)}"><b>${esc(n)}</b><span>${esc(d)}</span></button></li>`).join("")}</ul>
     <h3 class="sk-h">Ways of working</h3>
     ${SKILLS_NOTE}</div>`;
   b.addEventListener("click", (e) => {
@@ -40,7 +40,7 @@ function renderSkills(b, api) {
 /* Projects: flagships first, then everything by stage */
 function renderProjects2(b, api) {
   const chips = `<button type="button" class="chip on" data-c="all">Everything</button>` + stageOrder.map((k) => `<button type="button" class="chip" data-c="${k}" style="${hueStyle(CATS[k].hue)}">${CATS[k].label}</button>`).join("");
-  const tile = (p, cls = "") => `<li class="${cls}"><button type="button" class="p-tile" data-id="${p.id}" style="${hueStyle(CATS[p.cat].hue)}"><img src="${p.thumb || p.img}" alt="" loading="lazy" decoding="async"><span class="p-cat">${CATS[p.cat].label}</span><span class="p-t">${p.title}</span></button></li>`;
+  const tile = (p, cls = "") => `<li class="${cls}"><button type="button" class="p-tile" data-id="${p.id}" style="${hueStyle(CATS[p.cat].hue)}"><img src="${p.thumb || p.img}" alt="" loading="lazy" decoding="async"><span class="p-cat">${CATS[p.cat].label}</span><span class="p-t">${esc(p.title)}</span></button></li>`;
   b.innerHTML = `<div class="projects"><p class="kicker">Engineering</p><h2>Things I have designed, simulated, made, and tested</h2>
     <div class="chips">${chips}</div>
     <h3 class="p-h">Start here</h3>
@@ -96,14 +96,14 @@ function renderProject2(b, api, p) {
   const skills = p.tools && p.tools.length ? p.tools : SKILLS[p.cat].tools.slice(0, 3);
   const facts = [["Year", p.year], ["Role", p.role], ["Team", p.team], ["Tools", skills.join(", ")]].filter(([, v]) => v);
   b.innerHTML = `<div class="project" style="${hueStyle(c.hue)}"><figure><img src="${p.img}" alt="${esc(p.title)}"${p.size ? ` width="${p.size[0]}" height="${p.size[1]}"` : ""} loading="lazy" decoding="async">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>
-    <p class="kicker" style="color:var(--accent-ink)">${c.verb}${FLAGSHIPS.includes(p.id) ? " · Flagship" : ""}</p><h2>${p.title}</h2>${p.outcome ? `<p class="lede">${p.outcome}</p>` : ""}
+    <p class="kicker" style="color:var(--accent-ink)">${c.verb}${FLAGSHIPS.includes(p.id) ? " · Flagship" : ""}</p><h2>${esc(p.title)}</h2>${p.outcome ? `<p class="lede">${esc(p.outcome)}</p>` : ""}
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     ${p.sum ? `<h3>The problem</h3>${p.sum}` : ""}
-    ${p.steps && p.steps.length ? `<h3>What I did</h3><ol class="steps">${p.steps.map((s) => `<li>${s}</li>`).join("")}</ol>` : ""}
+    ${p.steps && p.steps.length ? `<h3>What I did</h3><ol class="steps">${p.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     ${p.media && p.media.some((m) => m.file) ? `<h3>More views</h3><ul class="p-media">${p.media.filter((m) => m.file).map((m) => mediaSlot(m)).join("")}</ul>` : ""}
-    ${p.result ? `<h3>Result</h3><p>${p.result}</p>` : ""}
+    ${p.result ? `<h3>Result</h3><p>${esc(p.result)}</p>` : ""}
     <h3>Related</h3><p class="rel"><span>Proves</span>${skills.map((s) => `<i>${esc(s)}</i>`).join("")}</p>
-    ${related.length ? `<p class="rel"><span>See also</span>${related.map((r) => `<button type="button" data-p="${r.id}">${r.title}</button>`).join("")}</p>` : ""}</div>`;
+    ${related.length ? `<p class="rel"><span>See also</span>${related.map((r) => `<button type="button" data-p="${r.id}">${esc(r.title)}</button>`).join("")}</p>` : ""}</div>`;
   b.addEventListener("click", (e) => { const t = e.target.closest("[data-p]"); if (t) api.open(projSpec(projById(t.dataset.p))); });
   b.addEventListener("click", viewClick(api, c.hue)); watchClips(b);
 }
@@ -113,14 +113,14 @@ const projSpec = (p) => ({ key: "proj-" + p.id, title: p.title, icon: ICON.work,
 
 /* Resume: one outcome line per job, and a download button in place of skill bars */
 function renderResume2(b, api) {
-  const tl = (rows) => rows.map(([d, t, o, x]) => `<li><span class="r-d">${d}</span><strong>${t}</strong><span class="r-o">${o}</span>${x ? `<span class="r-x">${x}</span>` : ""}</li>`).join("");
+  const tl = (rows) => rows.map(([d, t, o, x]) => `<li><span class="r-d">${esc(d)}</span><strong>${esc(t)}</strong><span class="r-o">${esc(o)}</span>${x ? `<span class="r-x">${esc(x)}</span>` : ""}</li>`).join("");
   b.innerHTML = `<div class="resume">
     <p class="kicker">Resume</p><h2>Engineer, designer, maker.</h2>
     <p class="r-dl"><a class="btn" href="site/resume.pdf" download="${esc(ME.name.replace(/\s+/g, "-"))}-resume.pdf">${ICON.resume} Download PDF</a><span>Built from resume.md</span></p>
     <h3>Experience</h3><ol class="r-tl">${tl(JOBS)}</ol>
     ${RESUME.projects.length ? `<h3>Projects</h3>${RESUME.note ? `<p class="r-pn">${esc(RESUME.note)}</p>` : ""}<ul class="sk-beyond r-proj">${RESUME.projects.map(([n, l, o]) => o ? `<li><button type="button" data-app="${esc(o)}"><b>${esc(n)}</b><span>${esc(l)}</span><i aria-hidden="true">Open ${ICON.fwd}</i></button></li>` : `<li><div><b>${esc(n)}</b><span>${esc(l)}</span></div></li>`).join("")}</ul>` : ""}
     <h3>Education</h3><ol class="r-tl">${tl(STUDY)}</ol>
-    <h3>Tools</h3><p class="r-tools2">${TOOLS.map(([n]) => `<i>${n}</i>`).join("")}</p>
+    <h3>Tools</h3><p class="r-tools2">${TOOLS.map(([n]) => `<i>${esc(n)}</i>`).join("")}</p>
     <p class="hint">Skills are shown as proof in the Skills window, one click to the left.</p>
   </div>`;
   b.addEventListener("click", (e) => { const a = e.target.closest("[data-app]"); if (a && api) api.open(a.dataset.app); });
@@ -147,13 +147,13 @@ function renderSmartHome(b) {
 function renderHomelab(b) {
   b.innerHTML = `<div class="lab2"><p class="kicker">Homelab</p><h2>${esc(LAB_PAGE.heading)}</h2>
     <p class="lede">${LAB_NOTE}</p>
-    <ul class="svc">${LAB.map(([n, d, h]) => `<li style="${hueStyle(h)}"><i></i><b>${n}</b><span>${d}</span></li>`).join("")}</ul>
-    <h3>Hardware</h3><ul class="dev">${DEVICES.map(([n, d]) => `<li><b>${n}</b><span>${d}</span></li>`).join("")}</ul></div>`;
+    <ul class="svc">${LAB.map(([n, d, h]) => `<li style="${hueStyle(h)}"><i></i><b>${esc(n)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
+    <h3>Hardware</h3><ul class="dev">${DEVICES.map(([n, d]) => `<li><b>${esc(n)}</b><span>${esc(d)}</span></li>`).join("")}</ul></div>`;
 }
 function renderPrints(b, api) {
   b.innerHTML = `<div class="prints"><p class="kicker">3D prints</p><h2>Printed at home on a ${esc(PRINTER)}</h2>
     ${/^https:\/\//.test(PRINTS_PAGE.makerworld) ? `<p class="gm-steam"><a class="btn" href="${esc(PRINTS_PAGE.makerworld)}" target="_blank" rel="noopener">${ICON.ext} My MakerWorld profile</a></p>` : ""}
-    <ul class="pr-grid">${PRINTS.map((p) => `<li style="${hueStyle(p.hue)}"><button type="button" class="pr-card" data-print="${p.id}"><span class="pr-img">${p.img ? `<img src="${p.thumb || p.img}" alt="" loading="lazy" decoding="async">` : "<span>[photo]</span>"}</span><b>${esc(p.title)}</b><span class="pr-m">${esc([p.printer, p.material].filter(Boolean).join(" · "))}</span>${p.why ? `<span class="pr-w">${p.why}</span>` : ""}<span class="pr-more">Open ${ICON.fwd}</span></button>${p.url ? `<a href="${p.url}" target="_blank" rel="noopener">On MakerWorld ${ICON.ext}</a>` : p.private ? `<span class="pr-p">Private design</span>` : ""}</li>`).join("")}</ul>
+    <ul class="pr-grid">${PRINTS.map((p) => `<li style="${hueStyle(p.hue)}"><button type="button" class="pr-card" data-print="${p.id}"><span class="pr-img">${p.img ? `<img src="${p.thumb || p.img}" alt="" loading="lazy" decoding="async">` : "<span>[photo]</span>"}</span><b>${esc(p.title)}</b><span class="pr-m">${esc([p.printer, p.material].filter(Boolean).join(" · "))}</span>${p.why ? `<span class="pr-w">${p.why}</span>` : ""}<span class="pr-more">Open ${ICON.fwd}</span></button>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">On MakerWorld ${ICON.ext}</a>` : p.private ? `<span class="pr-p">Private design</span>` : ""}</li>`).join("")}</ul>
     ${PRINTS_NOTE ? `<p class="hint">${PRINTS_NOTE}</p>` : ""}</div>`;
   b.addEventListener("click", (e) => { const t = e.target.closest("[data-print]"); if (t) api.open(printSpec(PRINTS.find((p) => p.id === t.dataset.print))); });
 }
@@ -168,7 +168,7 @@ function renderPrint(b, api, p) {
     ${p.story ? `<h3>Why it exists</h3>${p.story}` : ""}
     ${p.notes.length ? `<h3>Design notes</h3><ol class="steps">${p.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ol>` : ""}
     ${p.photos && p.photos.length ? `<h3>In use</h3><ul class="p-media">${p.photos.map((f, i) => mediaSlot({ kind: "image", label: i ? "Photo " + (i + 1) : "In use", file: f })).join("")}</ul>` : ""}
-    ${p.url ? `<p class="r-dl"><a class="btn" href="${p.url}" target="_blank" rel="noopener">${ICON.ext} Open on MakerWorld</a><span>Download the model there</span></p>` : ""}
+    ${p.url ? `<p class="r-dl"><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">${ICON.ext} Open on MakerWorld</a><span>Download the model there</span></p>` : ""}
     <h3>Related</h3><p class="rel"><span>More prints</span>${others.map((o) => `<button type="button" data-print="${o.id}">${esc(o.title)}</button>`).join("")}</p></div>`;
   b.addEventListener("click", (e) => { const t = e.target.closest("[data-print]"); if (t) api.open(printSpec(PRINTS.find((x) => x.id === t.dataset.print))); });
   b.addEventListener("click", viewClick(api, p.hue));

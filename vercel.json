@@ -27,8 +27,7 @@
     },
     { "source": "/site/img/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
     { "source": "/site/media/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
-    { "source": "/site/(.*).js", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] },
-    { "source": "/site/(.*).woff2", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
-    { "source": "/site/(.*).css", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] }
+    { "source": "/site/(.*)\\.(js|css)", "has": [{ "type": "query", "key": "v" }], "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/site/(.*).woff2", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
   ]
 }

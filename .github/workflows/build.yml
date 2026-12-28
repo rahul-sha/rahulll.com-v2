@@ -3,9 +3,13 @@ on:
   pull_request:
   push:
     branches: [main]
+# the job only reads the code, so its key to this repository can only read
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,3 +31,9 @@ jobs:
           name: dist
           path: dist
           retention-days: 7
+      # only here: neither npm ci nor Vercel's build downloads a browser
+      - name: Get the test browser
+        run: npx playwright install --only-shell chromium
+      - name: Smoke test in a browser
+        run: npm run smoke:dist
+        timeout-minutes: 5

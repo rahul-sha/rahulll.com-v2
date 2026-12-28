@@ -1,6 +1,6 @@
 # Roadmap: rahulll.com
 
-- **Updated:** 2026-12-25
+- **Updated:** 2026-12-28
 
 Bugs and smaller fixes live in the [bug and feedback tracker](https://claude.ai/artifact/KwDVECNhoHBfrKq3VZ3JaR). This page holds the bigger pieces of work and the order they come in.
 
@@ -26,6 +26,7 @@ Ideas worth keeping, not yet agreed.
 - Question for Rahul: should light mode follow the visitor's system, or stay dark with Rahul's rice?
 
 ## Done recently
+- 2026-12-28: a smoke test opens the built site in a real browser on every pull request, with small safety fixes from the tracker (first of seven pull requests to clear it).
 - 2026-12-25: Cartographer updated to 0.53.0, and npm now waits 7 days before taking a brand-new package release.
 - 2026-12-25: Hello and Resume facts: the email address and "Open to" line now show, and the internship line is reworded.
 - 2026-12-25: handoff to T3 Code: project memory copied into `docs/project-notes.md`, a setup guide and starter prompt in `docs/handoff/`, and `AGENTS.md` for other agents.

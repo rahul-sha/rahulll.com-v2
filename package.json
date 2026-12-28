@@ -1,6 +1,6 @@
 {
   "name": "rahulll.com",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Personal Website and Portfolio",
   "main": "index.js",
   "scripts": {
@@ -8,7 +8,9 @@
     "build": "node build/build.js",
     "check": "node build/build.js --check",
     "og": "node build/build.js --og",
-    "check:version": "node --test \"build/*.test.js\" && node build/check-version.js"
+    "check:version": "node --test \"build/*.test.js\" && node build/check-version.js",
+    "smoke": "npm run build && npm run smoke:dist",
+    "smoke:dist": "node --test build/smoke.js"
   },
   "repository": {
     "type": "git",
@@ -28,6 +30,7 @@
     "js-yaml": "^4.3.2",
     "marked": "^18.4.0",
     "pdfkit": "^0.21.0",
+    "playwright": "1.66.1",
     "sharp": "^0.35.6"
   },
   "engines": {

@@ -39,7 +39,7 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-11-01: the wallpaper keeps moving during the boot intro (he prefers it).
 - 2026-11-02: nothing derivable is hardcoded: fields `short`, `start_open`, `heading`, `cad` exist for that.
 - 2026-11-07: only docs, not content Markdown, skip Vercel previews.
-- 2026-11-20: `npm test` (the content check) is the project's test.
+- 2026-11-20: `npm test` (the content check) is the project's test. 2026-12-28: it stays that; the browser smoke test has its own command.
 - 2026-11-23: editor is Sveltia CMS at `/admin` (option A). Editor saves commit straight to `main`, which is not a protected branch, and never need a version bump.
 - 2026-11-23: Everforest light mode uses option A colours (`--on-a #1e2326`, `--mute #5f6d63`, inks `#8a6200 #2a6f95 #5f6d00 #c03532`).
 - 2026-11-26: the version shows in About as a drawing revision block (option B).
@@ -47,6 +47,7 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-01: roadmap "Now" stays content jobs first, ahead of phone fixes.
 - 2026-12-05: safe stack updates only; js-yaml stays on 4.
 - 2026-12-25: rahulsharma@outlook.sg is public on the site; "Open to" names new roles, freelance CAD and CAM work, and a chat; the Aquifer Labs entry is the internship line.
+- 2026-12-28: no Back and Forward buttons in site windows, since they could never work. A plan of seven pull requests clears the bug tracker; the smoke test is the first.
 
 ## Traps and how-tos
 
@@ -64,9 +65,13 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: never measure something while it animates. The phone rail read its own `bottom` part-way through its slide, and its height while its buttons grew (`.ib` sets a `transition-duration` with no property, so every change on it animates, size included). Read the resting place from `scroll-margin-bottom`, which carries `--rail-rest` and never animates, and let the `ResizeObserver` in `desk.js` place the rail again when its height changes.
 - 2026-12-28: a part dragged by touch needs `touch-action: none` in the CSS, or the browser takes an up or down drag for a scroll and cancels it, and its code must also stop on `pointercancel`. Test it with real touch input (CDP `Input.dispatchTouchEvent`): made-up pointer events skip `touch-action`, so the bug does not show. Wait for animations to end, not for a fixed time, before reading positions.
 - 2026-12-28: a window coming back from fullscreen stays in the fullscreen layer (`c.kiosk` is true) until its timer (`c.back`) lands it, after `kc` is already empty. Any code that moves a window somewhere else must call `unfull(c)` first (`site/engine.js`), and "instant" must mean before the function returns, never `setTimeout(…, 0)`. Floating windows sit inside `.viewport`, so no z-index lifts them over the fullscreen layer: opening one ends fullscreen first, unless it opens by itself (`behind: true`, the Guide after the intro).
-- 2026-12-28: headless Chromium here draws only about 15 frames a second at 1440 x 900, so judge an animation by its path, not by its number of frames. Playwright is not in the repo: scripts outside it can borrow another project's `playwright-core`.
+- 2026-12-28: headless Chromium here draws only about 15 frames a second at 1440 x 900, so judge an animation by its path, not by its number of frames. Playwright is in the repo since 2026-12-28, for `npm run smoke`.
 - 2026-12-28: `F()` is only the focused *tiled* window. Anything that acts on "the window" must use `active()`, which is the floating window in use (`hot`) or `F()`, or be given the window, as `close(c)` is. `document.activeElement` cannot answer this alone, because Appearance redraws itself after each choice and drops the focus. The Guide has `aside: true`, so opening it never takes the keys from the window it describes; clicking it does.
 - 2026-12-28: `document.activeElement` can be a button in a panel that has already closed, so ask `held()` in `engine.js` what really has the keyboard. A click inside a frame never reaches this page either: `update()` looks for a focused `IFRAME` instead.
+- 2026-12-28: the smoke test (`build/smoke.js`) serves `dist/` with the headers in `vercel.json` and blocks every other address, so a policy mistake or a new outside request fails it. Wait with its `settled()`, never a fixed time. `wm`, `PROJECTS`, and the other top-level names can be used inside `page.evaluate`. `#desk` always measures 48 px too wide, because of `overflow-clip-margin` for window shadows, so measure the page and each `.wb` instead.
+- 2026-12-28: `playwright` has no install script, so `npm ci` and Vercel's build never download a browser; only `npx playwright install` does. After raising its version, run that once on this computer too, since each version wants its own Chromium.
+- 2026-12-28: scripts and stylesheets carry `?v=<hash of the file>`, not the version, because a save from `/admin` changes `content.js` without raising the version. `vercel.json` caches them for a year only when `?v=` is there.
+- 2026-12-28: framed sites run in a sandbox, and `frame_needs` in `content/sites/` adds what one breaks without. The Aperture needs `storage` (`allow-same-origin`): the browser otherwise gives it no address of its own (origin `null`), and its photos are refused. aanchalll.com needs `downloads`: its CV is a PDF, which phones and headless Chromium download instead of showing. Before framing a new site, press its buttons in the preview, not only look at it.
 
 ## Open items worth knowing
 

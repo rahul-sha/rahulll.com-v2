@@ -63,13 +63,16 @@ function syncGuide() {
   gBody.querySelector(".gd-n").textContent = `Tip ${tipI + 1} of ${TIPS.length}`;
   gBody.querySelector(".gd-x").innerHTML = TIPS[tipI];
 }
-const guideSpec = { key: "guide", title: "Guide", icon: ICON.guide, accent: "a3", floating: true, aside: true, float: { w: 300, h: 340, sticky: true }, render: renderGuide, onClose: () => { D.guide = false; saveD(); syncCC(); } };
+const guideSpec = { key: "guide", title: "Guide", icon: ICON.guide, accent: "a3", floating: true, aside: true, render: renderGuide,
+  /* on phones it stops 6 px short of the rail, so the corner that resizes it stays in reach: 16 px on its left, 2 px of border, and that gap make 24 */
+  float: () => (wm.S.phone ? { w: wm.S.W - railRoom() - 24, h: 150, x: "left", sticky: true } : { w: 300, h: 340, sticky: true }),
+  onClose: () => { D.guide = false; saveD(); syncCC(); } };
 const guideOpen = () => wm.floats().some((c) => c.key === "guide");
 function toggleGuide(v, o) {
   const on = v ?? !guideOpen();
   /* a guide covered by a fullscreen window counts as not showing, so G brings it out instead of closing it unseen */
   if (v == null && guideOpen() && wm.isFullscreen()) wm.open(guideSpec);
-  else if (on && !guideOpen()) { guideSpec.float = wm.S.phone ? { w: wm.S.W - 70, h: 150, x: "left", sticky: true } : { w: 300, h: 340, sticky: true }; wm.open(guideSpec, o); D.guide = true; saveD(); }
+  else if (on && !guideOpen()) { wm.open(guideSpec, o); D.guide = true; saveD(); }
   else if (!on && guideOpen()) wm.closeFloat(wm.floats().find((c) => c.key === "guide"));
   syncCC();
 }
@@ -421,7 +424,7 @@ grip.addEventListener("dblclick", () => setRail("bottom"));
 wm.onChange(() => setRail(D.rail));
 addEventListener("resize", () => setRail(D.rail));
 setRail(D.rail);
-/* the rail's buttons grow to thumb size over .2s when the phone layout starts, so place the rail again as its height changes */
+/* the middle and top stops depend on the rail's height, so place it again whenever that changes */
 new ResizeObserver(() => { if (!rail.classList.contains("dragging")) setRail(null, railStops()[D.rail]); }).observe(rail);
 
 function deskExtras() {

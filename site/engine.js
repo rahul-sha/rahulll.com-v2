@@ -169,15 +169,23 @@ function Niri(opts) {
   function gotoWs(i) { if (i < 0 || i >= S.ws.length) return; S.cur = i; if (F()) hot = null; update(); }
 /* past the first or last window: on to the neighbouring workspace, landing on its nearest window */
   const atEdge = (d) => { const w = W(); return !w.cols.length || (d > 0 ? w.focus >= w.cols.length - 1 : w.focus <= 0); };
-  function spill(d) { const t = S.cur + d; if (t < 0 || t >= S.ws.length) return bump(d); const w = S.ws[t]; w.focus = d > 0 ? 0 : Math.max(0, w.cols.length - 1); gotoWs(t); }
+  function spill(d) {
+    const t = S.cur + d;
+    /* nowhere to go. A swipe or drag may have moved the strip on the way here, so put it back as well */
+    if (t < 0 || t >= S.ws.length) { update(); return bump(d); }
+    const w = S.ws[t]; w.focus = d > 0 ? 0 : Math.max(0, w.cols.length - 1); gotoWs(t);
+  }
   function bump(d) { const c = F(); if (!c || reduce()) return; c.el.animate([{ translate: "0" }, { translate: `${d * 14}px` }, { translate: "0" }], { duration: 260, easing: "ease-out" }); }
   const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- layout ---------- */
   function layout() {
-    S.W = vp.clientWidth; S.H = vp.clientHeight;
+    S.W = vp.clientWidth;
     /* the same breakpoint as @media (max-width: 700px) in desk.css, which turns the 85 percent zoom off */
     S.phone = S.W <= 700;
+    /* the phone layout moves the bar and the dock, so switch it before measuring the height they leave */
+    root.classList.toggle("phone", S.phone);
+    S.H = vp.clientHeight;
     const g = (S.gap = S.phone ? Math.min(10, opts.gap ?? 16) : opts.gap ?? 16);
     /* workspaces sit a little apart, so window shadows can spill past the bottom edge without showing the next one */
     const st = (S.step = S.H + 64);
@@ -231,7 +239,8 @@ function Niri(opts) {
       stack.style.transform = `translate(${S.W / 2 - (s * S.W) / 2}px, ${y}px) scale(${s})`;
     } else { stack.style.transform = `translateY(${-S.cur * st}px)`; S.ws.forEach((ws) => (ws.el.style.translate = "")); }
     root.classList.toggle("overview", S.overview);
-    root.classList.toggle("phone", S.phone);
+    /* the border around a fullscreen window is thinner on phones */
+    if (kc) place(kc.el, screenRect());
   }
   /* only what is on screen can take the keyboard: `inert` leaves out the other workspaces, windows scrolled out of view, and everything behind a fullscreen window.
      The overview shows several workspaces as pictures to pick from, so there the windows stay clickable and only their contents are left out */
@@ -312,7 +321,6 @@ function Niri(opts) {
       if (c.spec.onFullscreen) c.spec.onFullscreen(false, c);
     }
   }
-  addEventListener("resize", () => { if (kc) place(kc.el, screenRect()); });
 
   /* ---------- floating windows: above the strip, draggable, optionally pinned to every workspace ---------- */
   const FL = document.createElement("div");
@@ -323,16 +331,18 @@ function Niri(opts) {
   /* raise with z-index, not by moving the element: re-appending it on pointerdown swallowed the click, so buttons in floats did nothing */
   let zTop = 1;
   function front(c) { if (c.el.parentNode !== FL) FL.appendChild(c.el); c.el.style.zIndex = ++zTop; lastFloat = c; S.floats.forEach((f) => f.el.classList.toggle("float-top", f === c)); }
-  function fitFloat(f) {
-    f.w = Math.max(220, Math.min(f.w, S.W - 16)); f.h = Math.max(120, Math.min(f.h, S.H - 16));
-    f.x = Math.max(8, Math.min(f.x, S.W - f.w - 8)); f.y = Math.max(8, Math.min(f.y, S.H - f.h - 8));
+  /* where a window opens: its size, and the side it keeps to. Give a function when that depends on the screen */
+  const home = (spec) => (typeof spec.float === "function" ? spec.float() : spec.float) || {};
+  /* `set` holds only what the visitor chose by dragging, and the rest comes from home(). x, y, w, and h are worked out from those every time and never kept, so a window squeezed by a small screen gets its size and place back on a bigger one */
+  function fitFloat(c) {
+    const f = c.float, o = home(c.spec), { w = o.w || 340, h = o.h || 220 } = f.set;
+    f.w = Math.max(220, Math.min(w, S.W - 16)); f.h = Math.max(120, Math.min(h, S.H - 16));
+    const { x = o.x === "left" ? 16 : o.x === "centre" ? (S.W - f.w) / 2 : S.W - f.w - 16, y = o.y === "top" ? 16 : o.y === "centre" ? (S.H - f.h) / 2 : S.H - f.h - 16 } = f.set;
+    f.x = Math.max(8, Math.min(x, S.W - f.w - 8)); f.y = Math.max(8, Math.min(y, S.H - f.h - 8));
   }
   function openFloat(spec, rect, opt) {
-    const c = makeCol(spec), o = spec.float || {};
-    const w = rect ? rect.width : o.w || 340, h = rect ? rect.height : o.h || 220;
-    c.float = { w, h, sticky: !!o.sticky, ws: S.cur,
-      x: rect ? rect.left : o.x === "left" ? 16 : o.x === "centre" ? (S.W - w) / 2 : S.W - w - 16,
-      y: rect ? rect.top : o.y === "top" ? 16 : o.y === "centre" ? (S.H - h) / 2 : S.H - h - 16 };
+    const c = makeCol(spec);
+    c.float = { sticky: !!home(spec).sticky, ws: S.cur, set: rect ? { x: rect.left, y: rect.top, w: rect.width, h: rect.height } : {} };
     c.el.classList.add("floating");
     S.floats.push(c);
     front(c);
@@ -362,6 +372,7 @@ function Niri(opts) {
     /* moving it drops the browser's focus: remember a text box, such as the Terminal's */
     const a = document.activeElement, typing = c.el.contains(a) && isTyping(a);
     if (c.float) {
+      c.drop?.();
       S.floats.splice(S.floats.indexOf(c), 1);
       delete c.float;
       hot = null;
@@ -376,7 +387,7 @@ function Niri(opts) {
       const r = { left: c.x - ws.cam + 30, top: S.gap + 30, width: Math.min(c.px, 460), height: Math.min(S.H - 2 * S.gap - 60, 420) };
       ws.cols.splice(ws.cols.indexOf(c), 1);
       ws.focus = Math.max(0, Math.min(ws.focus, ws.cols.length - 1));
-      c.float = { x: r.left, y: r.top, w: r.width, h: r.height, sticky: false, ws: S.cur };
+      c.float = { sticky: false, ws: S.cur, set: { x: r.left, y: r.top, w: r.width, h: r.height } };
       c.el.classList.add("floating");
       c.el.classList.remove("focused");
       S.floats.push(c); front(c);
@@ -391,16 +402,25 @@ function Niri(opts) {
       e.preventDefault();
       front(c);
       const sx = e.clientX, sy = e.clientY, f = { ...c.float }, z = zoom();
+      let moved = false;
       c.el.classList.add("dragging");
       /* follow only the finger that started the drag */
       const mv = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
-        if (mode === "move") { c.float.x = f.x + (ev.clientX - sx) / z; c.float.y = f.y + (ev.clientY - sy) / z; }
-        else { c.float.w = f.w + (ev.clientX - sx) / z; c.float.h = f.h + (ev.clientY - sy) / z; }
+        const dx = (ev.clientX - sx) / z, dy = (ev.clientY - sy) / z, set = c.float.set;
+        /* a finger trembles during a tap, and that is not choosing a new place */
+        if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+        moved = true;
+        const want = mode === "move" ? { x: f.x + dx, y: f.y + dy } : { x: f.x, y: f.y, w: f.w + dx, h: f.h + dy };
+        Object.assign(set, want);
         layoutFloats();
+        /* remember where it stopped, not how far past the edge the pointer went */
+        for (const k in want) set[k] = c.float[k];
       };
       /* a phone can cancel a touch instead of finishing it, and that ends the drag too */
-      const up = (ev) => { if (ev.pointerId !== e.pointerId) return; c.el.classList.remove("dragging"); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+      const up = (ev) => { if (ev.pointerId === e.pointerId) c.drop(); };
+      /* tiling the window half-way through ends it as well */
+      c.drop = () => { c.drop = null; c.el.classList.remove("dragging"); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
       addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
     };
     c.el.querySelector(".tb").addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) start(e, "move"); });
@@ -417,7 +437,7 @@ function Niri(opts) {
   function layoutFloats() {
     S.floats.forEach((c) => {
       const f = c.float;
-      fitFloat(f);
+      fitFloat(c);
       Object.assign(c.el.style, { width: f.w + "px", height: f.h + "px", transform: `translate(${f.x}px, ${f.y}px)` });
       c.el.classList.toggle("away", !f.sticky && f.ws !== S.cur);
       c.el.classList.toggle("pinned", f.sticky);
@@ -447,6 +467,8 @@ function Niri(opts) {
   }
   function toggleOverview(v) { S.overview = v ?? !S.overview; update(); }
   addEventListener("resize", () => update());
+  /* the space can also change size without the browser window doing so: the bar slides when it is attached or detached, and after a rotation. Follow it, so the windows always fill it */
+  new ResizeObserver(() => { if (vp.clientWidth === S.W && vp.clientHeight === S.H) return; layout(); layoutFloats(); reach(); }).observe(vp);
   /* reaching a window with Tab counts as using it, and slides a partly visible one into view */
   root.addEventListener("focusin", (e) => { const c = colOf(e.target); if (!c || S.overview) return; hot = c.float ? c : null; if (!c.float) focusEl(c); });
 
@@ -468,6 +490,11 @@ function Niri(opts) {
       const now = Date.now();
       if (Math.abs(dAcc) > 50 && now - dLast > 240) { focusCol(dAcc > 0 ? 1 : -1); dAcc = 0; dLast = now; }
     }, { passive: false });
+    /* a hidden dock leaves a strip in view at the bottom edge, and its buttons reach into it. A tap there only brings the dock up: nobody means to press a button they cannot see */
+    let tucked = false;
+    dock.addEventListener("pointerdown", () => { const r = dock.getBoundingClientRect(); tucked = root.getBoundingClientRect().bottom - r.top < r.height / 2; }, true);
+    /* `detail` is 0 when a key pressed the button, which already brought the dock up */
+    dock.addEventListener("click", (e) => { if (tucked && e.detail) { e.preventDefault(); e.stopPropagation(); } tucked = false; }, true);
     dock.addEventListener("click", (e) => {
       const g = e.target.closest("[data-goto]");
       if (g) return gotoWs(+g.dataset.goto);
@@ -669,23 +696,41 @@ function Niri(opts) {
       else { edge = dir; edgeT = now; fresh = false; bump(dir); }
     }
   }, { passive: false });
+  /* a swipe or a mouse drag holds the strip and moves it by hand. Letting go only gives it its smooth motion back, so always follow letGo() with something that runs update(), which puts the strip in its place */
+  let strip = null;
+  const letGo = () => { if (strip) strip.style.transition = ""; strip = null; };
+  const slide = (dx) => {
+    if (strip !== W().strip) { letGo(); strip = W().strip; strip.style.transition = "none"; }
+    strip.style.transform = `translateX(${-W().cam + dx}px)`;
+  };
   /* a touch that starts on a floating window or a slider belongs to it, so it never swipes the desk */
-  let tx = 0, ty = 0, lock = null;
-  vp.addEventListener("touchstart", (e) => { if (S.overview) return; const t = e.touches[0]; tx = t.clientX; ty = t.clientY; lock = t.target.closest(".float-layer, input[type=range]") ? "off" : null; }, { passive: true });
+  let tx = 0, ty = 0, tid = null, lock = null;
+  /* only the finger that started counts, until it lifts; a second one changes nothing */
+  const finger = (list) => [...list].find((t) => t.identifier === tid);
+  vp.addEventListener("touchstart", (e) => {
+    /* phones reuse a finger's number once it has lifted, so one that lands with the old number is a new finger */
+    if (S.overview || (tid !== null && finger(e.touches) && !finger(e.changedTouches))) return;
+    /* the last swipe never ended, because the page dropped what the finger was on */
+    if (strip) { letGo(); update(); }
+    const t = e.changedTouches[0]; tid = t.identifier; tx = t.clientX; ty = t.clientY; lock = t.target.closest(".float-layer, input[type=range]") ? "off" : null;
+  }, { passive: true });
   vp.addEventListener("touchmove", (e) => {
-    if (S.overview) return;
-    const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty;
+    const t = finger(e.touches);
+    if (S.overview || !t) return;
+    const dx = t.clientX - tx, dy = t.clientY - ty;
     if (!lock && Math.abs(dx) + Math.abs(dy) > 10) lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
-    if (lock === "x") { W().strip.style.transition = "none"; W().strip.style.transform = `translateX(${-W().cam + dx}px)`; }
+    if (lock === "x") slide(dx);
   }, { passive: true });
   vp.addEventListener("touchend", (e) => {
-    if (lock !== "x") return;
-    const dx = e.changedTouches[0].clientX - tx;
-    W().strip.style.transition = "";
+    const t = finger(e.changedTouches);
+    if (!t) return;
+    const swiped = lock === "x", dx = t.clientX - tx;
+    tid = lock = null;
+    if (!swiped) return;
+    letGo();
     if (Math.abs(dx) > 50) { const dir = dx < 0 ? 1 : -1; if (atEdge(dir)) spill(dir); else stepCol(dir); } else update();
-    lock = null;
   });
-  vp.addEventListener("touchcancel", () => { if (lock !== "x") return; lock = null; W().strip.style.transition = ""; update(); });
+  vp.addEventListener("touchcancel", () => { const swiped = lock === "x"; tid = lock = null; if (swiped) { letGo(); update(); } });
   /* mouse: press and drag on the desktop or a tiled title bar to slide the strip, like a swipe.
      Inside a window, press and hold still for a moment first, so selecting text and clicking keep working. */
   /* resting the mouse in the outer 5 percent at the left or right, within the middle three fifths of the height, brings the next window that way into focus, and keeps stepping while it stays there */
@@ -727,13 +772,13 @@ function Niri(opts) {
     const dx = (e.clientX - grab.x) / grab.z, dy = (e.clientY - grab.y) / grab.z;
     /* moving before the hold completes means the visitor is selecting or scrolling: let them */
     if (!grab.ready) { if (Math.abs(dx) > 6 || Math.abs(dy) > 6) { clearTimeout(holdT); grab = null; } return; }
-    if (!grab.on) { if (Math.abs(dx) < 8) return; grab.on = true; root.classList.add("grabbing"); W().strip.style.transition = "none"; getSelection().removeAllRanges(); }
+    if (!grab.on) { if (Math.abs(dx) < 8) return; grab.on = true; root.classList.add("grabbing"); getSelection().removeAllRanges(); }
     e.preventDefault();
-    W().strip.style.transform = `translateX(${-W().cam + dx}px)`;
+    slide(dx);
   });
   /* once a hold has started a grab, stop the browser selecting text or dragging pictures instead */
   addEventListener("selectstart", (e) => { if (grab && grab.ready) e.preventDefault(); });
-  addEventListener("pointercancel", () => { if (!grab) return; clearTimeout(holdT); grab = null; root.classList.remove("grab-ready", "grabbing"); W().strip.style.transition = ""; update(); });
+  addEventListener("pointercancel", () => { if (!grab) return; clearTimeout(holdT); grab = null; root.classList.remove("grab-ready", "grabbing"); letGo(); update(); });
   addEventListener("pointerup", (e) => {
     const g = grab; grab = null;
     clearTimeout(holdT); root.classList.remove("grab-ready");
@@ -741,7 +786,7 @@ function Niri(opts) {
     if (g && g.held && !g.on) dragEnd = Date.now();
     if (!g || !g.on) return;
     root.classList.remove("grabbing");
-    W().strip.style.transition = "";
+    letGo();
     const dx = (e.clientX - g.x) / g.z, dir = dx < 0 ? 1 : -1, cw = F() ? F().el.offsetWidth : S.W / 2;
     /* one window per column-width dragged, at least one once past 60px; past either end it moves on to the next workspace */
     let n = Math.abs(dx) > 60 ? Math.max(1, Math.round(Math.abs(dx) / cw)) : 0;

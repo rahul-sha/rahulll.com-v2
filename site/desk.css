@@ -139,7 +139,7 @@
 .booting .dock { --from: 16px; }
 
 /* phones: the bar is a rail at the bottom right, so the control centre opens beside it */
-.phone .cc, .phone.bar-attached .cc { top: auto; right: 64px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 76px); width: calc(100% - 72px); max-height: calc(100% - 100px); transform-origin: bottom right; }
+.phone .cc, .phone.bar-attached .cc { top: auto; right: var(--rail-w); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 76px); width: calc(100% - var(--rail-w) - 8px); max-height: calc(100% - 100px); transform-origin: bottom right; }
 .phone.rail-away .cc { right: 8px; width: calc(100% - 16px); }
 .phone .cc-row { grid-template-columns: minmax(0, 1fr); }
 .phone .cc-sen { display: none; }
@@ -251,6 +251,10 @@
 .phone .gd-tip, .phone .gd-f { display: none; }
 .phone .gd-t { font-size: 15px; } .phone .gd-h { font-size: 13px; margin-bottom: 0; }
 .phone .float-layer .win .wb { padding: 0 14px 10px; }
+/* its buttons are thumb-sized already, so the title bar needs no room around them; that leaves three lines for the hint in a guide kept narrow by the rail */
+.phone .float-layer .win[data-key="guide"] .tb { padding-block: 0; }
+.phone .float-layer .win[data-key="guide"] .wb { padding-bottom: 6px; }
+.phone .gd { gap: 2px; }
 
 /* scale: the whole desk zooms down, so the engine sees a bigger screen. Phones stay at 100%. */
 #desk { zoom: var(--zoom, 1); }

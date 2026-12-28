@@ -39,9 +39,38 @@ const PRESETS = {
   shop: { name: "Shop floor", ...NOCTALIA, scheme: "everforest", wall: "waterline", anim: true, blur: 10, winOp: 88, barOp: 80, radius: 10, gap: 14, ring: "a3", open: "unfold" },
   tokyo: { name: "Tokyo neon", ...NOCTALIA, scheme: "tokyo", wall: "bokeh", anim: true, blur: 22, winOp: 66, barOp: 60, radius: 18, gap: 20, ringW: 3, motion: "springy", open: "drop", dock: "autohide" },
 };
-let R = { ...BASE, preset: "rahul" };
+/* every choice Appearance offers, by its saved word. The Appearance window draws its buttons from these lists, and a saved word that is not in them is not used */
+const CHOICES = {
+  scheme: SCHEMES, wall: WALLS, motion: MOTION, open: OPENS,
+  mode: { system: "System", light: "Light", dark: "Dark" },
+  ring: { a1: "Ring colour 1", a2: "Ring colour 2", a3: "Ring colour 3", a4: "Ring colour 4" },
+  bar: { floating: "Floating", attached: "Attached" },
+  dock: { always: "Always shown", autohide: "Auto-hide" },
+  dockWs: { current: "This workspace", all: "Every workspace" },
+  scale: { 75: "Small", 85: "Compact", 100: "Cosy" },
+  labels: { shown: "Shown", icons: "Icons only" },
+  clock: { 12: "12-hour, AM and PM", 24: "24-hour" },
+  intro: { on: "Overview, then zoom in", off: "Off" },
+};
+/* the sliders: name, lowest, highest, and unit */
+const SLIDERS = { blur: ["Blur", 0, 40, "px"], winOp: ["Window opacity", 30, 100, "%"], barOp: ["Bar and dock opacity", 20, 100, "%"], radius: ["Corners", 0, 30, "px"], gap: ["Gaps", 0, 40, "px"], ringW: ["Focus ring", 0, 6, "px"] };
+/* saved words that have changed: up to version 1.2.8 the dock's right-click menu saved two that Appearance never knew. When renaming a choice, add its old word here */
+const RENAMED = { dock: { auto: "autohide" }, labels: { hidden: "icons" } };
+/* what the browser kept, with anything this version does not know put back to the default */
+function known(saved) {
+  const r = { ...BASE, preset: "rahul" };
+  if (!saved || typeof saved !== "object") return r;
+  if ("preset" in saved) r.preset = Object.hasOwn(PRESETS, saved.preset) ? saved.preset : "";
+  Object.keys(BASE).filter((k) => k in saved).forEach((k) => {
+    const v = RENAMED[k]?.[saved[k]] ?? saved[k], s = SLIDERS[k];
+    if (s ? Number.isFinite(v) && v >= s[1] && v <= s[2] : CHOICES[k] ? Object.hasOwn(CHOICES[k], v) : typeof v === typeof BASE[k]) r[k] = typeof BASE[k] === "number" ? +v : CHOICES[k] ? String(v) : v;
+    else r.preset = "";
+  });
+  return r;
+}
+let R = known(null);
 let customImg = null, wallPal = null;
-try { const saved = JSON.parse(localStorage.getItem("rice-a") || "null"); if (saved) R = { ...R, ...saved }; } catch (_) {}
+try { R = known(JSON.parse(localStorage.getItem("rice-a"))); } catch (_) {}
 function save() { try { localStorage.setItem("rice-a", JSON.stringify(R)); } catch (_) {} }
 
 /* colour helpers */
@@ -215,6 +244,8 @@ function set(patch, quiet) {
   if (!quiet) refreshSettings();
 }
 function usePreset(k) { const { name, ...p } = PRESETS[k]; set({ ...p, mode: R.mode, labels: R.labels, intro: R.intro, dockWs: R.dockWs, scale: R.scale, clock: R.clock, preset: k }); wm.toast("Preset: " + name, "Press P for the next one, or S to tweak it.", 2400); }
+/* Reset puts back everything in Appearance, also what a preset leaves alone. An uploaded picture stays under Wallpaper, unused */
+function resetRice() { set({ ...BASE, preset: "rahul" }); wm.toast("Back to the default look", "Every Appearance setting is as it was on your first visit.", 2400); }
 function nextPreset() { const ks = Object.keys(PRESETS); usePreset(ks[(ks.indexOf(R.preset) + 1) % ks.length]); }
 function nextWall() { const ks = Object.keys(WALLS).filter((k) => k !== "custom" || customImg); set({ wall: ks[(ks.indexOf(R.wall) + 1) % ks.length] }); wm.toast("Wallpaper", WALLS[R.wall], 1600); }
 function riceExtras() { return Object.entries(PRESETS).map(([k, p]) => ({ label: p.name, hint: "Theme preset", icon: ICON.sliders, run: () => usePreset(k) })).concat([{ label: "Appearance settings", hint: "Settings", icon: ICON.sliders, run: () => wm.open("settings") }]); }
@@ -222,8 +253,8 @@ function riceExtras() { return Object.entries(PRESETS).map(([k, p]) => ({ label:
 /* the Appearance window */
 let sBody = null;
 function refreshSettings() { if (sBody && sBody.isConnected) renderSettings(sBody); }
-const seg = (key, opts) => `<div class="seg" role="group">${Object.entries(opts).map(([k, v]) => `<button type="button" data-k="${key}" data-v="${k}" aria-pressed="${String(R[key]) === k}" class="${String(R[key]) === k ? "on" : ""}">${Array.isArray(v) ? v[0] : v}</button>`).join("")}</div>`;
-const slider = (key, label, min, max, unit) => `<label class="sl"><span>${label}</span><input type="range" id="rice-${key}" data-k="${key}" min="${min}" max="${max}" value="${R[key]}"><output>${R[key]}${unit}</output></label>`;
+const seg = (key, opts = CHOICES[key]) => `<div class="seg" role="group">${Object.entries(opts).map(([k, v]) => `<button type="button" data-k="${key}" data-v="${k}" aria-pressed="${String(R[key]) === k}" class="${String(R[key]) === k ? "on" : ""}">${Array.isArray(v) ? v[0] : v}</button>`).join("")}</div>`;
+const slider = (key, [label, min, max, unit] = SLIDERS[key]) => `<label class="sl"><span>${label}</span><input type="range" id="rice-${key}" data-k="${key}" min="${min}" max="${max}" value="${R[key]}"><output>${R[key]}${unit}</output></label>`;
 const sw = (C) => `<span class="sw">${["bg", "a1", "a2", "a3", "a4"].map((k) => `<i style="background:${C[k]}"></i>`).join("")}</span>`;
 function renderSettings(b) {
   sBody = b;
@@ -238,27 +269,27 @@ function renderSettings(b) {
     <div class="presets">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="pre${R.preset === k ? " on" : ""}" data-preset="${k}">${sw(SCHEMES[p.scheme][m])}<span>${p.name}</span></button>`).join("")}</div>
     <h3>Colour scheme</h3>
     <div class="schemes">${Object.entries(SCHEMES).map(([k, sc]) => `<button type="button" class="sch${R.scheme === k ? " on" : ""}" data-scheme="${k}">${k === "wallpaper" ? (wallPal ? sw(wallPal[m]) : `<span class="sw sw-empty">Needs an upload</span>`) : sw(sc[m])}<span>${sc.name}</span></button>`).join("")}</div>
-    ${seg("mode", { system: "System", light: "Light", dark: "Dark" })}
+    ${seg("mode")}
     <h3>Wallpaper</h3>
     <div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button type="button" class="wp${R.wall === k ? " on" : ""}" data-wall="${k}" aria-label="${n}"><canvas width="132" height="82"></canvas><span>${n}</span></button>`).join("")}</div>
     <div class="row"><label class="up" for="rice-file">Upload your own</label><input type="file" id="rice-file" accept="image/*" hidden>
       <label class="tg"><input type="checkbox" id="rice-anim" ${R.anim ? "checked" : ""}> Animate wallpaper</label></div>
     <h3>Glass</h3>
-    ${slider("blur", "Blur", 0, 40, "px")}${slider("winOp", "Window opacity", 30, 100, "%")}${slider("barOp", "Bar and dock opacity", 20, 100, "%")}
+    ${slider("blur")}${slider("winOp")}${slider("barOp")}
     <h3>Shape</h3>
-    ${slider("radius", "Corners", 0, 30, "px")}${slider("gap", "Gaps", 0, 40, "px")}${slider("ringW", "Focus ring", 0, 6, "px")}
-    <div class="row rings"><span>Ring colour</span>${["a1", "a2", "a3", "a4"].map((k) => `<button type="button" class="ringc${R.ring === k ? " on" : ""}" data-ring="${k}" style="background:var(--${k})" aria-label="Ring colour ${k.slice(1)}"></button>`).join("")}</div>
+    ${slider("radius")}${slider("gap")}${slider("ringW")}
+    <div class="row rings"><span>Ring colour</span>${Object.entries(CHOICES.ring).map(([k, n]) => `<button type="button" class="ringc${R.ring === k ? " on" : ""}" data-ring="${k}" style="background:var(--${k})" aria-label="${n}"></button>`).join("")}</div>
     <h3>Motion</h3>
-    <p class="lbl">Speed</p>${seg("motion", MOTION)}
-    <p class="lbl">Opening windows</p>${seg("open", OPENS)}
+    <p class="lbl">Speed</p>${seg("motion")}
+    <p class="lbl">Opening windows</p>${seg("open")}
     <h3>Layout</h3>
-    <p class="lbl">Bar</p>${seg("bar", { floating: "Floating", attached: "Attached" })}
-    <p class="lbl">Dock</p>${seg("dock", { always: "Always shown", autohide: "Auto-hide" })}
-    <p class="lbl">Dock shows</p>${seg("dockWs", { current: "This workspace", all: "Every workspace" })}
-    <p class="lbl">Interface scale</p>${seg("scale", { 75: "Small", 85: "Compact", 100: "Cosy" })}
-    <p class="lbl">Dock labels</p>${seg("labels", { shown: "Shown", icons: "Icons only" })}
-    <p class="lbl">Clock</p>${seg("clock", { 12: "12-hour, AM and PM", 24: "24-hour" })}
-    <p class="lbl">Intro when the page loads</p>${seg("intro", { on: "Overview, then zoom in", off: "Off" })}
+    <p class="lbl">Bar</p>${seg("bar")}
+    <p class="lbl">Dock</p>${seg("dock")}
+    <p class="lbl">Dock shows</p>${seg("dockWs")}
+    <p class="lbl">Interface scale</p>${seg("scale")}
+    <p class="lbl">Dock labels</p>${seg("labels")}
+    <p class="lbl">Clock</p>${seg("clock")}
+    <p class="lbl">Intro when the page loads</p>${seg("intro")}
     <div class="row foot"><button type="button" class="btn" id="rice-reset">Reset to default</button><button type="button" class="btn ghost" id="rice-copy">Copy settings</button></div>
   </div>`;
   b.scrollTop = scrollTop;
@@ -267,7 +298,7 @@ function renderSettings(b) {
   b.querySelectorAll("input[type=range]").forEach((r) => r.addEventListener("input", () => { r.nextElementSibling.textContent = r.value + r.nextElementSibling.textContent.replace(/[\d.]+/, ""); set({ [r.dataset.k]: +r.value }, true); }));
   b.querySelector("#rice-anim").addEventListener("change", (e) => set({ anim: e.target.checked }));
   b.querySelector("#rice-file").addEventListener("change", (e) => loadWall(e.target.files[0]));
-  b.querySelector("#rice-reset").onclick = () => usePreset("rahul");
+  b.querySelector("#rice-reset").onclick = resetRice;
   b.querySelector("#rice-copy").onclick = async () => {
     const txt = JSON.stringify({ ...R, preset: undefined }, null, 2);
     try { await navigator.clipboard.writeText(txt); wm.toast("Copied", "Your settings are on the clipboard as JSON.", 2000); } catch (_) { wm.toast("Could not copy", "Your browser blocked the clipboard here.", 2500); }
@@ -291,18 +322,34 @@ function loadWall(file) {
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(url);
     setCustom(c);
-    try { localStorage.setItem("rice-a-img", c.toDataURL("image/jpeg", .82)); } catch (_) {}
+    const kept = keepPicture(c.toDataURL("image/jpeg", .82));
     set({ wall: "custom", scheme: "wallpaper" });
-    wm.toast("Wallpaper set", "Colours now come from your image. Pick another scheme any time.", 3000);
+    if (kept) wm.toast("Wallpaper set", "Colours now come from your image. Pick another scheme any time.", 3000);
+    else wm.toast("Wallpaper set, for this visit only", "Your browser could not save the picture, so it will not be here next time.", 5000);
   };
   img.onerror = () => wm.toast("That file did not open", "Try a JPEG or PNG image.", 2600);
   img.src = url;
 }
+/* false when the browser has no room or blocks storage. The picture from before goes too, or it would come back on the next visit in place of this one */
+function keepPicture(data) {
+  try { localStorage.setItem("rice-a-img", data); return true; } catch (_) {}
+  try { localStorage.removeItem("rice-a-img"); } catch (_) {}
+  return false;
+}
 function setCustom(src) { customImg = src; wallPal = paletteFromImage(src); }
-try {
-  const d = localStorage.getItem("rice-a-img");
-  if (d) { const im = new Image(); im.onload = () => { setCustom(im); apply(); refreshSettings(); }; im.src = d; }
-} catch (_) {}
-if ((R.wall === "custom" && !customImg) || (R.scheme === "wallpaper" && !wallPal)) { /* image arrives async; fall back until then */ }
+/* a look built on an uploaded picture goes back to the default wallpaper and colours when that picture is gone */
+function noPicture() {
+  if (R.wall === "custom") R.wall = BASE.wall;
+  if (R.scheme === "wallpaper") R.scheme = BASE.scheme;
+}
+let picture = null;
+try { picture = localStorage.getItem("rice-a-img"); } catch (_) {}
+if (picture) {
+  /* it arrives a moment later, and the desk is drawn again then */
+  const im = new Image();
+  im.onload = () => { setCustom(im); apply(); refreshSettings(); };
+  im.onerror = () => { noPicture(); apply(); refreshSettings(); };
+  im.src = picture;
+} else noPicture();
 document.getElementById("b-rice").onclick = () => wm.open("settings");
 apply();

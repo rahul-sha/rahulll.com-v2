@@ -49,6 +49,7 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-05: safe stack updates only; js-yaml stays on 4.
 - 2026-12-25: rahulsharma@outlook.sg is public on the site; "Open to" names new roles, freelance CAD and CAM work, and a chat; the Aquifer Labs entry is the internship line.
 - 2026-12-28: no Back and Forward buttons in site windows, since they could never work. A plan of seven pull requests clears the bug tracker; the smoke test is the first.
+- 2026-12-28: Reset to default in Appearance resets everything, light or dark included; a preset still keeps mode, labels, intro, dock groups, scale, and clock. An uploaded picture is left in the browser, unused.
 
 ## Traps and how-tos
 
@@ -85,6 +86,8 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: a floating window's `c.float.x`, `y`, `w`, and `h` are worked out afresh at each layout, so writing to them does nothing. What the visitor chose goes in `c.float.set`; everything else comes from `spec.float`, which can be a function when it depends on the screen (Guide, Appearance, the picture viewer).
 - 2026-12-28: anything on phones that must keep clear of the rail uses `--rail-w` in CSS or `railRoom()` (`site/data.js`) in scripts, never a fixed 64 px: the rail is 114 px wide on screens up to 420 px tall.
 - 2026-12-28: a swipe or drag moves the strip by hand through `slide()`, and `letGo()` must be followed by `update()`, or the window stays off-centre.
+- 2026-12-28: every Appearance choice lives in `CHOICES` or `SLIDERS` in `site/rice.js`; the window draws its buttons from them, and `known()` drops any saved word that is not there. To rename a choice, add the old word to `RENAMED`, or visitors who picked it lose it. Code outside Appearance that calls `set()`, such as the dock menu, must use the words in `CHOICES`: a wrong one shows no error.
+- 2026-12-28: when the browser's storage is full, a failed `setItem` keeps the old value, so remove it if it would be wrong to bring it back.
 
 ## Open items worth knowing
 

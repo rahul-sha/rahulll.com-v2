@@ -2,7 +2,7 @@
 
 Made from: 2026-12-25, commit 3a74590 (after pull request 43)
 
-Version 2.7, 28 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
+Version 2.8, 28 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
 
 ## Purpose and scope
 
@@ -11,6 +11,8 @@ This is the standard for rahulll.com as a desktop. Version 2, of 30 October 2026
 It does not cover the sites and tools shown in the Off the clock workspace; they keep their own designs and are only pictured or framed here.
 
 ## Since version 2
+
+Version 2.8, 28 December 2026: Reset to default in Appearance puts every setting back, including light or dark, scale, clock, dock labels, what the dock shows, and the intro; choosing a preset still keeps those. Every dock button has a right-click menu, Overview and open projects too. The launcher finds Terminal and each print. An uploaded wallpaper that the browser cannot save says it is for this visit only.
 
 Version 2.7, 28 December 2026: a window grows into fullscreen and back without starting again, so a live site carries on and every window keeps its place, and the border is the same on all four sides. The overview and the intro end fullscreen first, and opening a floating window ends the overview. Each window opens only once, floating or tiled. Tab visits windows in the order they stand on screen.
 
@@ -88,7 +90,7 @@ Rules
 
 Presets
 
-A preset is a whole look: scheme, wallpaper, glass, shape, ring, motion, and open effect. P steps through them; layout choices (scale, dock, labels, intro) are kept when a preset changes.
+A preset is a whole look: scheme, wallpaper, glass, shape, ring, motion, and open effect. P steps through them; light or dark, scale, clock, dock labels, what the dock shows, and the intro are kept when a preset changes. Reset to default puts those back too; an uploaded picture stays under Wallpaper, unused.
 
 | Preset | Scheme and wallpaper | Character |
 | --- | --- | --- |
@@ -143,9 +145,9 @@ The shell is the part that never changes between pages: it frames every window t
 | Skip link | "Skip to the windows" on --a2 with --on-a text and an --fg ring, top left, above every other layer | The first Tab on the page. Hidden above the screen until it has the keyboard; Enter goes past the bar to the window in use. |
 | Overview button | An icon-only square on --surf2, the same size as the other bar icons, with three columns that fold into a grid of tiles on hover | Opens the overview (O) and fills in while the overview is open. Hidden on phones. |
 | Workspace switcher | Three pills, each an icon tile plus name: a person for Hello, a gear for Engineering, a coffee cup for Off the clock | Each pill takes its workspace accent (Hello a1, Engineering a2, Off the clock a4); the current one is filled with a solid icon tile. Click or scroll to switch. A fourth workspace is a design decision, not a content edit. |
-| Dock | Floating at the bottom: Overview pinned first on desktop (it does what the bar's Overview button does), then only the current workspace's apps, plus Contact and Style. Style opens Appearance as a pinned panel on the right, 400 px wide and full height | Icons 48 px with labels; a dot marks a running app. A window opened from another window (a project, a print) gets its own dock button while it is open, labelled with one word: the short field in its Markdown, or the first word of its title. Its corners follow --r, and it attaches to the screen edge when the bar does. Scrolling over it steps through the windows. Right-click opens, closes, and toggles labels or auto-hide. When it hides itself, a tap on the strip it leaves in view only brings it up. Hidden in the overview. |
+| Dock | Floating at the bottom: Overview pinned first on desktop (it does what the bar's Overview button does), then only the current workspace's apps, plus Contact and Style. Style opens Appearance as a pinned panel on the right, 400 px wide and full height | Icons 48 px with labels; a dot marks a running app. A window opened from another window (a project, a print) gets its own dock button while it is open, labelled with one word: the short field in its Markdown, or the first word of its title. Its corners follow --r, and it attaches to the screen edge when the bar does. Scrolling over it steps through the windows. Right-click any button, Overview too, to open or close its window and to toggle labels or auto-hide. When it hides itself, a tap on the strip it leaves in view only brings it up. Hidden in the overview. |
 | Overview | All workspaces as a vertical stack at about a third scale, two and a half visible, with no tint over them | O, the Overview button in the bar or the dock, or the bar. Scroll on the sides to move between workspaces, over a workspace to slide its windows. Click a window to focus it, click empty space to land on the scrolled-to workspace. Opening it from a fullscreen window ends fullscreen. The intro plays here. |
-| Launcher | D or Space, a search box over every app, project, site, and preset | At most eight results, arrow keys and Enter. Anything that can be opened must be findable here. |
+| Launcher | D or Space, a search box over every app, Terminal, project, print, site, and preset | At most eight results, arrow keys and Enter. Anything that can be opened must be findable here. |
 | Control centre | N or the clock: night light, do not disturb, guide, intro replay, music with its visualiser, calendar, and the weather card (sky and the next 12 hours). The header reads rahul@portfolio | A panel under the bar, 380 px, closes on outside click. |
 | Context menu | Right-click anywhere | Windows: width, maximise, fullscreen, float, centre, move, move to workspace, close. Dock: open, close, labels, auto-hide. Desktop: launcher, overview, wallpaper, preset, appearance, light or dark, control centre, shortcuts, guide, session. Escape and arrows work. |
 | Edge glow | A soft wash of --a2 over the outer 5 percent of the screen at the left or right, spanning only the middle three fifths of the height with a soft fade at each end (full height and a tenth wide until PRs 20 and 21), with a 3 px bar that fills while it waits | Shows while the mouse rests at an edge and the desk is about to step; never shown on phones, in the overview, or over floating windows. |

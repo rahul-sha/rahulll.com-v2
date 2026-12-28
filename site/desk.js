@@ -18,7 +18,7 @@ const HINTS = {
   sites: ["Off the clock", `Everything outside work on one board: ${inWords(SITES.length)} things built with Claude, the smart home, the homelab, 3D prints, and gaming. Click a tile to open its window beside this one.`],
   home: ["Smart home", "Screenshots of the real Home Assistant dashboards. Pick a tile to switch, or click the picture to see it full size."],
   homelab: ["Homelab", "The services behind the sites, all on one NAS at home."],
-  prints: ["3D prints", `Parts printed at home on a ${PRINTER}. Click a card for the full story; the MakerWorld link opens the shared model.`],
+  prints: ["3D prints", `Parts printed at home on a ${esc(PRINTER)}. Click a card for the full story; the MakerWorld link opens the shared model.`],
   gaming: ["Gaming", "What I play and what I play it on. Half the Linux notes exist because of this."],
   contact: ["Contact", ME.email ? "Copy my email with one click. I reply within a day or two." : "Every way to reach me, in one place. I reply within a day or two."],
   settings: ["Appearance", "Change colours, wallpaper, blur, corners, and motion. Press <kbd>P</kbd> to try the presets one by one."],
@@ -480,15 +480,20 @@ function menuFor(t) {
   }
   const dk = t.closest(".dk");
   if (dk) {
-    const id = dk.dataset.app, a = apps[id], open = dk.classList.contains("running");
-    return [
+    /* a project or a print has a button only while its window is open, so its name comes from the window; Overview has no window at all */
+    const id = dk.dataset.app, w = id && wm.get(id), a = w ? w.spec : apps[id];
+    const own = a ? [
       mi(a.dockLabel || a.title, null, { head: true }),
-      mi(open ? "Show window" : "Open", () => wm.open(id, dk.dataset.ws != null ? { ws: +dk.dataset.ws } : {}), { icon: a.icon }),
-      open ? mi("Close", () => { const f = wm.floats().find((x) => x.key === id); if (f) return wm.closeFloat(f); wm.open(id); wm.close(wm.focused()); }, { icon: ICON.close, danger: true }) : null,
-      SEP,
-      mi(R.labels === "shown" ? "Hide dock labels" : "Show dock labels", () => set({ labels: R.labels === "shown" ? "hidden" : "shown" })),
-      mi(R.dock === "always" ? "Auto-hide the dock" : "Always show the dock", () => set({ dock: R.dock === "always" ? "auto" : "always" })),
-    ].filter(Boolean);
+      mi(w ? "Show window" : "Open", () => wm.open(w ? a : id, dk.dataset.ws != null ? { ws: +dk.dataset.ws } : {}), { icon: a.icon }),
+      w ? mi("Close", () => { wm.select(w); wm.close(w); }, { icon: ICON.close, danger: true }) : null,
+    ] : [
+      mi("Overview", null, { head: true }),
+      mi(S.overview ? "Leave overview" : "Open", () => wm.overview(), { icon: ICON.grid, kbd: "O" }),
+    ];
+    return own.concat(SEP,
+      mi(R.labels === "shown" ? "Hide dock labels" : "Show dock labels", () => set({ labels: R.labels === "shown" ? "icons" : "shown" })),
+      mi(R.dock === "always" ? "Auto-hide the dock" : "Always show the dock", () => set({ dock: R.dock === "always" ? "autohide" : "always" })),
+    ).filter(Boolean);
   }
   const pill = t.closest(".pill, .ws-label, .dk-gl");
   if (pill) {

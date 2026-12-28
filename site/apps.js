@@ -64,9 +64,11 @@ function spin(api) {
   api.toast("Spindle on", "Swarf everywhere. Sweep up before you leave.");
 }
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+function printExtras(api) { return PRINTS.map((p) => ({ label: p.title, hint: "3D print", icon: ICON.work, run: () => api.open(printSpec(p)) })); }
 function projectExtras(api) {
   return PROJECTS.map((p) => ({ label: p.title, hint: CATS[p.cat].label, icon: ICON.work, run: () => api.open(projSpec(p)) }))
     .concat([
+      { label: apps.terminal.title, hint: `App (${apps.terminal.hotkey})`, icon: apps.terminal.icon, run: () => api.open("terminal") },
       { label: "Overview", hint: "Command", icon: ICON.grid, run: () => api.overview(true) },
       { label: "Keyboard shortcuts", hint: "Command", icon: ICON.keys, run: () => api.hotkeys(true) },
       { label: "Switch light or dark", hint: "Command", icon: ICON.moon, run: () => api.root.querySelector("[data-theme-toggle]")?.click() },

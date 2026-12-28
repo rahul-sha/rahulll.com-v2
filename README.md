@@ -79,6 +79,7 @@ api/auth.js, api/callback.js  Sign-in for the editor: they pass you to GitHub an
 admin/          The editor at /admin: its page and config.yml, which lists the forms and their fields.
 vercel.json     Security headers, how long browsers keep files, and build settings for Vercel.
 .npmrc          Makes npm wait 7 days before it installs a brand-new package release, for safety.
+.agents/hooks.json  Runs Cartographer's safety guard for Antigravity (no secrets). A computer without the Cartographer plugin has every Antigravity action here refused until the plugin's antigravity_setup.py has been run there.
 docs/           The roadmap, design system, project notes, and T3 Code handoff.
 index.html      The page shell.
 dist/           Build output (ignored by git). Vercel serves this.

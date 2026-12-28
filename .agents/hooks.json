@@ -1,0 +1,23 @@
+{
+  "cartographer": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "o=$(sh \"$HOME/.gemini/config/cartographer-guard.sh\" start --project) && [ -n \"$o\" ] && printf '%s' \"$o\" || printf '%s' '{}'",
+        "timeout": 20
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "o=$(sh \"$HOME/.gemini/config/cartographer-guard.sh\" --project) && [ -n \"$o\" ] && printf '%s' \"$o\" || printf '%s' '{\"decision\": \"deny\", \"reason\": \"Cartographer guard could not start, so nothing was checked. Stop, and tell Rahul: it needs the Cartographer plugin and one run of its hooks/antigravity_setup.py on this computer, from a Claude thread.\"}'",
+            "timeout": 125
+          }
+        ]
+      }
+    ]
+  }
+}

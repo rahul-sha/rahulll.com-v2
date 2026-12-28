@@ -96,6 +96,7 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: nothing is laid over the windows to catch the mouse above a hidden dock, since it would take their clicks. A `pointermove` listener in `site/desk.js` adds `.peek`, for a mouse only.
 - 2026-12-28: `ME.line` is HTML, so anything that is not a web page, such as the PDF, needs `plain()` from `build/plain.js` first.
 - 2026-12-28: five clips were made smaller once, with ffmpeg's two-pass x264. The originals are in git at `35e0373`: always start from those, never from the smaller copies. Graphs and thin lines need `no-dct-decimate` and `no-fast-pskip`, or ghosts of old numbers stay behind.
+- 2026-12-28: T3 Code gives Antigravity its own settings folder, so Cartographer's guard reaches it only through `.agents/hooks.json`. That file is made by the plugin's `hooks/antigravity_setup.py --project <folder>`, never by hand, and Antigravity needs a new session to pick it up.
 
 ## Open items worth knowing
 

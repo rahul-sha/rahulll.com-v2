@@ -539,6 +539,50 @@ test("the launcher finds Terminal and single prints", async (t) => {
   clean(problems);
 });
 
+/* ---------- the dock with icons only: mistakes fixed in version 1.2.10 ---------- */
+/* headless Chromium hides scroll bars, so compare widths rather than look for one */
+const dockWidths = (page) => page.evaluate(() => { const d = document.querySelector(".dock"); return { content: d.scrollWidth, space: d.clientWidth }; });
+/* the dock button's name that is showing, and whether it can really be seen: whatever a scrolling box cuts off cannot be hit */
+const shownName = (page) => page.evaluate(() => {
+  const tip = [...document.querySelectorAll(".dk-tip")].find((t) => t.offsetWidth && getComputedStyle(t).opacity === "1");
+  if (!tip) return null;
+  tip.style.pointerEvents = "auto";
+  const r = tip.getBoundingClientRect(), seen = [[r.left + 3, r.top + 3], [r.right - 3, r.bottom - 3]].every(([x, y]) => tip.contains(document.elementFromPoint(x, y)));
+  tip.style.pointerEvents = "";
+  return { text: tip.textContent.trim(), seen, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0, above: r.bottom <= document.querySelector(".dock").getBoundingClientRect().top };
+});
+
+test("an icons-only dock does not scroll when its buttons fit", async (t) => {
+  for (const [width, height, scale] of [[1440, 900, 75], [1440, 900, 85], [1440, 900, 100], [1024, 768, 85]]) {
+    const { page, problems } = await desk(t, { width, height, still: true, saved: { ...QUICK, labels: "icons", scale } });
+    for (const n of [1, 2, 3]) {
+      await press(page, String(n));
+      const { content, space } = await dockWidths(page);
+      assert.ok(content <= space, `${width} wide at ${scale}%, workspace ${n}: ${content} px of dock in ${space} px`);
+    }
+    clean(problems);
+  }
+});
+
+test("an icons-only dock names a button on hover and on Tab", async (t) => {
+  for (const dock of ["always", "autohide"]) {
+    const { page, problems } = await desk(t, { saved: { ...QUICK, labels: "icons", dock } });
+    const name = async (what, text) => assert.deepEqual(await shownName(page), { text, seen: true, inside: true, above: true }, `${dock} dock, ${what}`);
+    /* the first and last buttons, whose names stick out furthest */
+    for (const [button, text] of [[".dk-over", "Overview O"], [".dk-g:last-child .dk:last-of-type", "Style S"]]) {
+      if (dock === "autohide") await page.mouse.move(720, 897);
+      await settled(page);
+      await page.locator(button).hover(); await settled(page);
+      await name("hovering " + button, text);
+    }
+    await page.mouse.move(5, 300); await settled(page);
+    assert.equal(await shownName(page), null, "the name goes when the mouse leaves");
+    await page.locator(".dk-over").focus(); await page.keyboard.press("Tab"); await page.keyboard.press("Shift+Tab"); await settled(page);
+    await name("Tab", "Overview O");
+    clean(problems);
+  }
+});
+
 /* ---------- what is inside: content, live sites, and file names ---------- */
 test("plain text from content shows as typed, and build-made HTML is not escaped twice", async (t) => {
   /* every plain field gets a tag and an ampersand; every HTML field gets a ready-made one */

@@ -90,9 +90,14 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--fg); -we
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
 }
-.kiosk-layer { position: absolute; inset: 0; z-index: 45; pointer-events: none; transition: background var(--dur, .45s); }
+/* fullscreen: the window stays in its strip. While it is out, the viewport rises over the bar and the dock and no longer cuts off its edges, the workspaces rise over the floating windows, and the shade sits between the window and its neighbours */
+#desk.lifted > .viewport { z-index: 45; overflow: visible; touch-action: auto; }
+.lifted .wsstack { z-index: 21; }
+/* nothing cuts off the next workspace now, so keep it from showing under the dock */
+.lifted .ws:not(.current) { visibility: hidden; }
+.kiosk-layer { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; transition: background var(--dur, .45s); }
 .kiosk-on .kiosk-layer { pointer-events: auto; background: rgba(0, 0, 0, .55); }
-.kiosk-layer .win { pointer-events: auto; transition: left var(--dur, .45s) var(--ease), top var(--dur, .45s) var(--ease), width var(--dur, .45s) var(--ease), height var(--dur, .45s) var(--ease), box-shadow .25s; }
+.win.kiosk { z-index: 2; transition: transform var(--dur, .45s) var(--ease), width var(--dur, .45s) var(--ease), height var(--dur, .45s) var(--ease), box-shadow .25s; }
 .float-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
 .float-layer .win { pointer-events: auto; transition: opacity .25s, scale .25s, box-shadow .25s, border-color .25s; }
 .float-layer .win.dragging { transition: none; cursor: grabbing; }
@@ -108,7 +113,7 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--fg); -we
 
 .launcher[hidden], .hotkeys[hidden], .session[hidden] { display: none; }
 /* press and drag the desktop or a tiled title bar to slide between windows */
-.strip .tb { cursor: grab; }
+.strip .win:not(.kiosk) .tb { cursor: grab; }
 .grabbing, .grabbing * { cursor: grabbing !important; user-select: none; }
 .grab-ready, .grab-ready * { cursor: grab !important; user-select: none; }
 .grab-ready .strip .win.focused { transition: scale .15s; scale: .995; }

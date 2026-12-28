@@ -25,6 +25,7 @@ Ideas worth keeping, not yet agreed.
 - Question for Rahul: should light mode follow the visitor's system, or stay dark with Rahul's rice?
 
 ## Done recently
+- 2026-12-28: fullscreen, the overview, and floating windows: a live site and your place in a window survive fullscreen, nothing opens unseen or twice, and Tab follows the order on screen (fourth of seven pull requests to clear the tracker).
 - 2026-12-28: touch, rotation, and sizing: swipes always settle, windows and floating panels refit after a rotation or a change of scale, and the phone rail fits small phones held sideways (third of seven pull requests to clear the tracker).
 - 2026-12-28: keyboard use: a skip link, Tab reaches only what is on screen, and pop-ups hold the keyboard while they are open. The smoke test guards it.
 - 2026-12-28: a smoke test opens the built site in a real browser on every pull request, with small safety fixes from the tracker (first of seven pull requests to clear it).

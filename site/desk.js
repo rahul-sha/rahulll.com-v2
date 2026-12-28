@@ -67,13 +67,13 @@ const guideSpec = { key: "guide", title: "Guide", icon: ICON.guide, accent: "a3"
   /* on phones it stops 6 px short of the rail, so the corner that resizes it stays in reach: 16 px on its left, 2 px of border, and that gap make 24 */
   float: () => (wm.S.phone ? { w: wm.S.W - railRoom() - 24, h: 150, x: "left", sticky: true } : { w: 300, h: 340, sticky: true }),
   onClose: () => { D.guide = false; saveD(); syncCC(); } };
-const guideOpen = () => wm.floats().some((c) => c.key === "guide");
+/* it can be tiled as well as floating */
+const guideOpen = () => !!wm.get("guide");
 function toggleGuide(v, o) {
-  const on = v ?? !guideOpen();
-  /* a guide covered by a fullscreen window counts as not showing, so G brings it out instead of closing it unseen */
-  if (v == null && guideOpen() && wm.isFullscreen()) wm.open(guideSpec);
-  else if (on && !guideOpen()) { wm.open(guideSpec, o); D.guide = true; saveD(); }
-  else if (!on && guideOpen()) wm.closeFloat(wm.floats().find((c) => c.key === "guide"));
+  /* a guide the visitor cannot see, behind a fullscreen window or on another workspace, counts as not showing, so G brings it out instead of closing it unseen */
+  const c = wm.get("guide"), on = v ?? !wm.onScreen(c);
+  if (on && (!c || v == null)) { wm.open(guideSpec, o); D.guide = true; saveD(); }
+  else if (!on && c) wm.close(c);
   syncCC();
 }
 wm.onChange(syncGuide);
@@ -218,10 +218,10 @@ function renderMusic(b) {
   syncMusic(b.querySelector(".mu"));
 }
 const musicSpec = { key: "music", title: "Music", icon: ICON.music, accent: "a2", floating: true, float: { w: 320, h: 400, x: "left", sticky: true }, render: renderMusic };
-const musicOpen = () => wm.floats().some((c) => c.key === "music");
+const musicOpen = () => !!wm.get("music");
 function toggleMusic(v) {
-  const on = v ?? !musicOpen();
-  if (on) wm.open(musicSpec); else if (musicOpen()) wm.closeFloat(wm.floats().find((c) => c.key === "music"));
+  const c = wm.get("music"), on = v ?? !c;
+  if (on) wm.open(musicSpec); else if (c) wm.close(c);
   syncCC();
 }
 function syncMusic(extra) {
@@ -507,7 +507,7 @@ function menuFor(t) {
     SEP,
     mi("Control centre", () => cc(true), { icon: ICON.panel, kbd: "N" }),
     mi("Keyboard shortcuts", () => wm.hotkeys(true), { icon: ICON.keys, kbd: "?" }),
-    mi(D.guide ? "Hide the guide" : "Show the guide", () => toggleGuide(), { icon: ICON.guide, kbd: "G" }),
+    mi(wm.onScreen(wm.get("guide")) ? "Hide the guide" : "Show the guide", () => toggleGuide(), { icon: ICON.guide, kbd: "G" }),
     SEP,
     mi("Session", () => session(true), { icon: ICON.lock, kbd: "E" }),
   ];
@@ -528,7 +528,7 @@ function showMenu(items, cx, cy) {
 }
 function hideMenu() { if (!CM.hidden) { CM.hidden = true; CM.innerHTML = ""; } }
 desk.addEventListener("contextmenu", (e) => {
-  if (e.target.closest("input, textarea, select, [contenteditable], a[href], iframe, .cmenu, .launcher, .hotkeys, .session, .kiosk-layer")) return;
+  if (e.target.closest("input, textarea, select, [contenteditable], a[href], iframe, .cmenu, .launcher, .hotkeys, .session, .kiosk, .kiosk-layer")) return;
   const items = menuFor(e.target);
   if (!items || !items.length) return;
   e.preventDefault();

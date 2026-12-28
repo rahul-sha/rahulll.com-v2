@@ -68,7 +68,7 @@ const clean = (problems) => assert.deepEqual(problems, [], "the browser reported
 /* a window by its id, and what a visitor could tell about it */
 const win = (page, key) => page.evaluate((k) => {
   const all = [...document.querySelectorAll(`.win[data-key="${k}"]:not(.closing)`)], el = all[0], r = el && el.getBoundingClientRect();
-  return { count: all.length, floating: !!el && el.classList.contains("floating"), fullscreen: !!el && !!el.closest(".kiosk-layer"), seen: !!r && r.width > 100 && r.height > 100 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight };
+  return { count: all.length, floating: !!el && el.classList.contains("floating"), fullscreen: !!el && el.classList.contains("kiosk"), seen: !!r && r.width > 100 && r.height > 100 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight };
 }, key);
 const dimmed = (page) => page.evaluate(() => { const c = getComputedStyle(document.querySelector(".kiosk-layer")); return c.pointerEvents !== "none" || !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor); });
 
@@ -261,10 +261,15 @@ const fingers = async (page, ctx) => {
 /* how far the windows sit from where they belong, in px */
 const adrift = (page) => page.evaluate(() => Math.round(new DOMMatrix(getComputedStyle(document.querySelector(".ws.current .strip")).transform).e + wm.current().cam));
 /* where every window, the bar, and the dock are, in px */
-const places = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".ws.current .win, .float-layer .win, .kiosk-layer .win, .bar, .dock")].map((el) => {
+const places = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".ws.current .win, .float-layer .win, .bar, .dock")].map((el) => {
   const r = el.getBoundingClientRect();
   return [el.dataset.key || el.className.split(" ")[0], [r.left, r.top, r.width, r.height].map(Math.round)];
 })));
+/* the border around the fullscreen window: left, top, right, and bottom, in the desk's own px */
+const border = (page) => page.evaluate(() => {
+  const r = document.querySelector(".win.kiosk").getBoundingClientRect(), z = parseFloat(getComputedStyle(document.getElementById("desk")).zoom) || 1;
+  return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom].map((n) => Math.round(n / z));
+});
 const resize = async (page, width, height) => { await page.setViewportSize({ width, height }); await settled(page); };
 const guide = '.win[data-key="guide"]';
 
@@ -302,10 +307,9 @@ test("after a rotation everything sits where it would have opened", async (t) =>
   await resize(page, 390, 844);
   assert.deepEqual(await places(page), upright, "and back upright");
   await press(page, "1", "Shift+F");
-  const border = () => page.evaluate(() => document.querySelector(".kiosk-layer .win").offsetLeft);
-  assert.equal(await border(), 6);
+  assert.deepEqual(await border(page), [6, 6, 6, 6]);
   await resize(page, 844, 390);
-  assert.equal(await border(), 12, "a fullscreen window takes the wider border");
+  assert.deepEqual(await border(page), [12, 12, 12, 12], "a fullscreen window takes the wider border");
   clean(problems);
 });
 
@@ -347,6 +351,104 @@ test("a floating window keeps the place it was dragged to, and tiling it ends th
   await page.keyboard.press("Shift+V");
   await page.mouse.move(b.x + 200, b.y + 90, { steps: 4 }); await page.mouse.up(); await settled(page);
   assert.equal((await win(page, "guide")).floating, false);
+  clean(problems);
+});
+
+/* ---------- fullscreen, the overview, and floating windows: mistakes fixed in version 1.2.8 ---------- */
+/* answers for the real sites, and notes each time one is loaded */
+const standIn = (asked) => (ctx) => ctx.route(/^https:\/\/(the-aperture\.app|aanchalll\.com)\//, (r) => { asked.push(r.request().url()); return r.fulfill({ contentType: "text/html", body: '<body style="height: 4000px"><h1>Stand-in</h1>' }); });
+const aperture = '.win[data-key="site-aperture"]';
+const goLive = async (page) => { await page.locator(aperture + " button.br-live").click(); await page.frameLocator(aperture + " iframe").getByText("Stand-in").waitFor(); };
+
+test("fullscreen keeps a live site running, and your place in a window", async (t) => {
+  const asked = [], { page, problems } = await desk(t, { saved: QUICK, prepare: standIn(asked) });
+  await press(page, "3", "l");
+  await goLive(page);
+  const site = page.frames().find((f) => f.url().includes("the-aperture")), at = () => site.evaluate(() => scrollY);
+  await site.evaluate(() => scrollTo(0, 900));
+  await press(page, "Shift+F");
+  assert.equal((await win(page, "site-aperture")).fullscreen, true);
+  assert.deepEqual([asked.length, await at()], [1, 900], "going in");
+  assert.deepEqual(await border(page), [12, 12, 12, 12], "the border is the same all round");
+  await press(page, "Escape");
+  assert.deepEqual([asked.length, await at()], [1, 900], "coming out");
+  await press(page, "1", "l", "l");
+  const resume = page.locator('.win[data-key="resume"] .wb'), top = () => resume.evaluate((el) => el.scrollTop);
+  await resume.evaluate((el) => { el.scrollTop = 300; });
+  await press(page, "Shift+F");
+  assert.ok(await top() > 100, "Resume is still scrolled down");
+  /* a fullscreen window has the screen to itself: scrolling over its title bar must not step to the next window behind it */
+  await page.mouse.move(600, 28); await page.mouse.wheel(0, -200); await settled(page);
+  assert.equal((await win(page, "resume")).fullscreen, true);
+  await press(page, "Escape");
+  assert.equal(await top(), 300, "and back where it was");
+  clean(problems);
+});
+
+test("the overview and the intro end fullscreen, and Appearance ends the overview", async (t) => {
+  const { page, problems } = await desk(t, { saved: QUICK });
+  const state = () => page.evaluate(() => { const d = document.getElementById("desk"); return [d.classList.contains("overview"), document.querySelectorAll(".win.kiosk").length]; });
+  await press(page, "Shift+F", "o");
+  assert.deepEqual(await state(), [true, 0], "O shows the overview, with nothing on top");
+  await press(page, "s");
+  assert.deepEqual(await state(), [false, 0], "S leaves it");
+  assert.equal((await win(page, "settings")).seen, true);
+  await press(page, "q", "Shift+F", "n");
+  await page.locator('.cc [data-t="intro"]').click();
+  assert.deepEqual(await state(), [true, 0], "the intro starts in the overview");
+  clean(problems);
+});
+
+test("Appearance, the Guide, and Music open once, floating or tiled", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: QUICK });
+  await page.locator(guide).waitFor();
+  await press(page, "s", "v", "s");
+  await page.locator("#m-open").click(); await press(page, "v");
+  await page.locator("#m-open").click(); await settled(page);
+  for (const k of ["settings", "music"]) { const { count, floating } = await win(page, k); assert.deepEqual([k, count, floating], [k, 1, false]); }
+  await page.locator(guide + ' [data-act="float"]').click(); await settled(page);
+  await press(page, "g");
+  assert.equal((await win(page, "guide")).count, 0, "G hides a tiled Guide");
+  await press(page, "g");
+  assert.deepEqual(await win(page, "guide"), { count: 1, floating: true, fullscreen: false, seen: true }, "and brings it back");
+  clean(problems);
+});
+
+test("Tab visits windows in the order they stand, and moving one restarts nothing", async (t) => {
+  const asked = [], { page, problems } = await desk(t, { still: true, saved: QUICK, prepare: standIn(asked) });
+  const walk = async () => {
+    const seen = [];
+    await page.locator("#b-launch").focus();
+    for (let i = 0; i < 80; i++) { await page.keyboard.press("Tab"); const k = await page.evaluate(() => document.activeElement.closest(".ws .win")?.dataset.key); if (k && !seen.includes(k)) seen.push(k); }
+    return seen;
+  };
+  await page.locator('.win[data-key="skills"] .wb').evaluate((el) => { el.scrollTop = 40; });
+  await press(page, "Shift+L");
+  assert.equal(await page.locator('.win[data-key="skills"] .wb').evaluate((el) => el.scrollTop), 40, "the window that made room keeps its place");
+  assert.deepEqual(await walk(), ["skills", "about", "resume"]);
+  await press(page, "3", "l");
+  await goLive(page);
+  await page.locator(aperture + " .tb-t").click();
+  await press(page, "Shift+L", "Shift+H", "Shift+H");
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".ws.current .win")].map((w) => w.dataset.key).slice(0, 2)), ["site-aperture", "sites"]);
+  assert.equal(asked.length, 1, "the live site carries on");
+  assert.equal((await keys(page)).inside, "site-aperture", "and keeps the keyboard");
+  clean(problems);
+});
+
+test("a floating window answers buttons elsewhere, stops when hidden, and light or dark leaves the keyboard alone", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: QUICK, prepare: standIn([]) });
+  await press(page, "2", "v", "1");
+  await page.locator('.stages [data-stage="design"]').click();
+  assert.deepEqual(await page.locator('.win[data-key="projects"] .chip.on').allTextContents(), ["Design"], "About's stage button reaches it");
+  await press(page, "3", "l", "v");
+  await goLive(page);
+  await press(page, "1");
+  assert.equal(await page.locator("iframe").count(), 0, "a floating live site unloads with its workspace");
+  const button = page.locator(".bar [data-theme-toggle]");
+  await button.focus();
+  await press(page, "Enter");
+  assert.equal(await button.evaluate((el) => el === document.activeElement), true, "the light or dark button keeps the keyboard");
   clean(problems);
 });
 

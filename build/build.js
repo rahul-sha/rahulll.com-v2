@@ -132,9 +132,10 @@ function sites() {
     if (!name.endsWith(".md")) continue;
     const file = path.join(CONTENT, "sites", name), where = rel(file), { fm, body } = readMd(file);
     need(fm, ["title", "host", "accent"], where); ACCENT(fm, where);
+    for (const n of [].concat(fm.frame_needs || [])) if (!["storage", "downloads"].includes(n)) fail(where, `frame_needs can hold storage and downloads (got "${n}")`);
     const id = path.basename(name, ".md"), shot = image("sites", id, fm.shot, where, { max: 1600, quality: 84 });
     if (!fm.private && fm.embed !== false && fm.host && !frameHosts().includes("https://" + fm.host)) fail(where, `add https://${fm.host} (and its www. address if it redirects there) to frame-src in vercel.json, or set embed: false`);
-    out.push({ id, shot, thumb: shot ? thumb(shot) : "", video: image("sites", id, fm.video, where), title: fm.title, short: fm.short || "", host: fm.host, tag: fm.tag || "", accent: fm.accent || "a1", blurb: inline(body), stats: fm.stats || "", stack: fm.stack || "", private: !!fm.private, embed: fm.embed !== false, ownStorage: !!fm.own_storage, under: fm.under || "", width: { "1/3": 0, "1/2": 1, "2/3": 2 }[fm.width] ?? 2, order: fm.order || 99 });
+    out.push({ id, shot, thumb: shot ? thumb(shot) : "", video: image("sites", id, fm.video, where), title: fm.title, short: fm.short || "", host: fm.host, tag: fm.tag || "", accent: fm.accent || "a1", blurb: inline(body), stats: fm.stats || "", stack: fm.stack || "", private: !!fm.private, embed: fm.embed !== false, needs: [].concat(fm.frame_needs || []), under: fm.under || "", width: { "1/3": 0, "1/2": 1, "2/3": 2 }[fm.width] ?? 2, order: fm.order || 99 });
   }
   return out.sort((a, b) => a.order - b.order);
 }

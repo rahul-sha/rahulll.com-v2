@@ -62,9 +62,11 @@ function note(s, url) {
   return `${what} ${s.shot ? "Click it" : "The Load button"} to use <a href="${url}" target="_blank" rel="noopener">${esc(s.host)}</a> live in this window.`;
 }
 /* What a framed site may do: run its scripts, send its forms, and open links in a new tab. It can never move this page elsewhere.
-   A site marked own_storage also keeps its own address, which some need to load their own pictures and saved settings. That is safe
-   because a framed site never has this page's address; one that did could undo its own sandbox, so never frame this site inside itself. */
-const sandbox = (s) => "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" + (s.ownStorage ? " allow-same-origin" : "");
+   frame_needs in content/sites/<name>.md adds only what that site breaks without. "storage" lets it keep its own address, which some need to
+   load their own pictures and saved settings. That is safe because a framed site never has this page's address; one that did could undo its
+   own sandbox, so never frame this site inside itself. */
+const FRAME_NEEDS = { storage: "allow-same-origin", downloads: "allow-downloads" };
+const sandbox = (s) => ["allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox", ...s.needs.map((n) => FRAME_NEEDS[n])].join(" ");
 function renderSite(b, api, s) {
   const url = s.private ? "" : "https://" + s.host + "/";
   /* the picture shows first; the live site loads only when the visitor asks, so four windows do not cost four page loads */

@@ -71,7 +71,7 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: the smoke test (`build/smoke.js`) serves `dist/` with the headers in `vercel.json` and blocks every other address, so a policy mistake or a new outside request fails it. Wait with its `settled()`, never a fixed time. `wm`, `PROJECTS`, and the other top-level names can be used inside `page.evaluate`. `#desk` always measures 48 px too wide, because of `overflow-clip-margin` for window shadows, so measure the page and each `.wb` instead.
 - 2026-12-28: `playwright` has no install script, so `npm ci` and Vercel's build never download a browser; only `npx playwright install` does. After raising its version, run that once on this computer too, since each version wants its own Chromium.
 - 2026-12-28: scripts and stylesheets carry `?v=<hash of the file>`, not the version, because a save from `/admin` changes `content.js` without raising the version. `vercel.json` caches them for a year only when `?v=` is there.
-- 2026-12-28: framed sites run in a sandbox. The Aperture needs `own_storage: true` (`allow-same-origin`): without it its photos are refused, because the browser gives a sandboxed page no address of its own (origin `null`). aanchalll.com works without it.
+- 2026-12-28: framed sites run in a sandbox, and `frame_needs` in `content/sites/` adds what one breaks without. The Aperture needs `storage` (`allow-same-origin`): the browser otherwise gives it no address of its own (origin `null`), and its photos are refused. aanchalll.com needs `downloads`: its CV is a PDF, which phones and headless Chromium download instead of showing. Before framing a new site, press its buttons in the preview, not only look at it.
 
 ## Open items worth knowing
 

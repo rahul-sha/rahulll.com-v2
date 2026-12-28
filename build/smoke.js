@@ -220,11 +220,11 @@ test("a live site loads only after a click, and in a sandbox", async (t) => {
   await page.locator('.win[data-key="site-aperture"] button.br-live').click();
   await page.frameLocator('.win[data-key="site-aperture"] iframe').getByText("Stand-in").waitFor();
   const allowed = () => page.locator(".win.focused iframe").getAttribute("sandbox");
-  /* The Aperture is marked own_storage in content/sites/, aanchalll.com is not */
+  /* each site gets only what its frame_needs in content/sites/ asks for */
   assert.equal(await allowed(), "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin");
   await page.evaluate(() => wm.open("site-aanchal"));
   await page.locator('.win[data-key="site-aanchal"] button.br-live').click();
-  assert.equal(await allowed(), "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox");
+  assert.equal(await allowed(), "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads");
   clean(problems);
 });
 

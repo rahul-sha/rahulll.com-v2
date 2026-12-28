@@ -373,8 +373,8 @@ const RAIL_STOPS = ["bottom", "middle", "top"];
 if (!RAIL_STOPS.includes(D.rail)) D.rail = "bottom";
 /* how far above its resting place the rail sits at each stop, in px; "bottom" is where the CSS puts it */
 function railStops() {
-  const y = parseFloat(desk.style.getPropertyValue("--rail-y")) || 0;
-  const H = desk.clientHeight, h = rail.offsetHeight, gap = (parseFloat(getComputedStyle(rail).bottom) || 0) - y;
+  /* the resting place comes from scroll-margin-bottom (index.html), not the rail's own bottom, which is part-way through its slide just after a reload or a rotation */
+  const H = desk.clientHeight, h = rail.offsetHeight, gap = parseFloat(getComputedStyle(rail).scrollMarginBottom) || 0;
   /* the top stop sits under the first window's title bar, so its close button stays reachable */
   const topInset = (parseFloat(getComputedStyle(desk).gridTemplateRows) || 8) + 52;
   return { bottom: 0, middle: Math.max(0, Math.round((H - h) / 2 - gap)), top: Math.max(0, Math.round(H - topInset - h - gap)) };
@@ -410,6 +410,8 @@ grip.addEventListener("dblclick", () => setRail("bottom"));
 wm.onChange(() => setRail(D.rail));
 addEventListener("resize", () => setRail(D.rail));
 setRail(D.rail);
+/* the rail's buttons grow to thumb size over .2s when the phone layout starts, so place the rail again as its height changes */
+new ResizeObserver(() => { if (!rail.classList.contains("dragging")) setRail(null, railStops()[D.rail]); }).observe(rail);
 
 function deskExtras() {
   return [

@@ -97,7 +97,8 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--fg); -we
 .float-layer .win { pointer-events: auto; transition: opacity .25s, scale .25s, box-shadow .25s, border-color .25s; }
 .float-layer .win.dragging { transition: none; cursor: grabbing; }
 .float-layer .win.away { opacity: 0; scale: .94; pointer-events: none; }
-.win.floating .tb { cursor: grab; }
+/* touch-action: none, or the browser takes an up or down drag for a scroll and cancels it */
+.win.floating .tb { cursor: grab; touch-action: none; }
 .win:not(.floating) [data-act="pin"], .win.floating [data-act="width"], .win.floating [data-act="max"], .win.floating [data-act="full"] { display: none; }
 .win.pinned [data-act="pin"] { color: var(--accent-ink, currentColor); }
 .rz { display: none; }

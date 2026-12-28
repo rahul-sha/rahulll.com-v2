@@ -238,7 +238,9 @@ function Niri(opts) {
   function reach() {
     const off = (el, v) => { if (el && el.inert !== v) el.inert = v; };
     off(vp, !!kc);
-    root.querySelectorAll(":scope > .skip, :scope > .bar, :scope > .dock").forEach((el) => off(el, !!kc));
+    root.querySelectorAll(":scope > .skip, :scope > .bar").forEach((el) => off(el, !!kc));
+    /* the overview hides the dock too */
+    off(root.querySelector(":scope > .dock"), !!kc || S.overview);
     const inside = (c) => c.el.querySelectorAll(":scope > .wb, :scope > .tb > .tb-b").forEach((el) => off(el, S.overview && c !== kc));
     S.ws.forEach((ws, i) => {
       off(ws.el, !S.overview && i !== S.cur);
@@ -584,7 +586,8 @@ function Niri(opts) {
   const isTyping = (el) => !!el && (el.matches?.("input:not([type=range], [type=checkbox], [type=radio], [type=file]), textarea") || el.isContentEditable);
   /* the keys a control uses itself, so the desk leaves them alone: Space and Enter press a button, and the arrow, Home, End, and Page keys move a slider or a clip. Alt gives the moving keys back to the desk */
   const needsKey = (el, k, alt) => {
-    if (!el.matches) return false;
+    /* a text box only gets here with Alt held, and then every key is the desk's */
+    if (!el.matches || isTyping(el)) return false;
     const slider = el.matches("input[type=range]"), clip = el.closest("video, audio");
     if (k === "Space" || k === "Enter") return !slider && !!(clip || el.closest("button, a, input"));
     return !alt && !!(slider || clip) && /^(Arrow|Home|End|Page)/.test(k);

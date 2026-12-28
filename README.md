@@ -144,3 +144,5 @@ Then open the address `serve` prints. `npm run check` validates the content with
 ## Keyboard
 
 The desk has shortcuts: `?` shows them all. `1` to `3` jump between workspaces, `H` and `L` move between windows, `Space` opens the launcher, `S` opens Appearance.
+
+`Tab` only reaches what is on screen, and reaching a window with it makes that window the one in use. The first `Tab` on the page shows a "Skip to the windows" link. While the launcher, the shortcuts list, or the session menu is open, the shortcuts behind it wait, `Tab` stays inside it, and `Esc` closes it.

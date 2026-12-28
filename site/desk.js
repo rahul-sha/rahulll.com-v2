@@ -317,7 +317,7 @@ CC.addEventListener("click", (e) => {
 });
 ccBtn.onclick = () => cc();
 document.addEventListener("pointerdown", (e) => { if (ccOpen() && !CC.contains(e.target) && !e.target.closest("#b-cc, #clock")) cc(false); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ccOpen()) { cc(false); e.stopImmediatePropagation(); ccBtn.focus(); } }, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ccOpen() && !wm.popped()) { cc(false); e.stopImmediatePropagation(); wm.giveKeys(ccBtn); } }, true);
 wm.onChange(() => ccOpen() && syncCC());
 
 /* ---------- Boot: start zoomed out in the overview, then fly into the first workspace ---------- */
@@ -367,7 +367,16 @@ function finishBoot(silent) {
   if (D.guide && !guideOpen()) setTimeout(() => toggleGuide(true, { behind: true }), silent ? 0 : 150);
   railHint();
 }
-["keydown", "pointerdown", "wheel"].forEach((ev) => addEventListener(ev, () => { if (booting && desk.classList.contains("booting")) finishBoot(); }, { capture: true, passive: true }));
+const skipBoot = () => { const on = booting && desk.classList.contains("booting"); if (on) finishBoot(); return on; };
+["pointerdown", "wheel"].forEach((ev) => addEventListener(ev, skipBoot, { capture: true, passive: true }));
+/* the key that skips the intro does nothing else, even while it is held down. Shift and the like wait for the key they go with, and the browser keeps its own keys, such as Ctrl R and F5 */
+let skipKey = "";
+addEventListener("keydown", (e) => {
+  if (/^(Shift|Control|Alt|AltGraph|Meta|CapsLock)$/.test(e.key)) return;
+  if (skipBoot()) skipKey = e.code; else if (!e.repeat) skipKey = "";
+  if (skipKey !== e.code || !skipKey || e.ctrlKey || e.metaKey || /^F\d/.test(e.key)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
 
 /* ---------- Phone rail: drag the grip to park the rail at the bottom (default), the middle, or the top of the screen ---------- */
 const rail = desk.querySelector(":scope > .bar"), grip = rail.querySelector(".grip");

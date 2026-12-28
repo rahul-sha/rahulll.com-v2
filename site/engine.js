@@ -107,8 +107,14 @@ function Niri(opts) {
   let hot = null, seen = null;
   /* the window the keys act on: the floating one in use while it is on screen, or the focused tiled one */
   const active = () => (hot && !kc && !S.overview && S.floats.includes(hot) && (hot.float.sticky || hot.float.ws === S.cur) ? hot : F());
-  /* what has the keyboard; a button in a panel that has just closed does not count */
-  const held = () => { const a = document.activeElement; return a && a.getClientRects().length ? a : document.body; };
+  /* what has the keyboard; a button in a panel that has just closed, or a text box in a window that is out of sight, does not count */
+  const reachable = (el) => !!el && el.isConnected && el.getClientRects().length > 0 && !el.closest("[inert]");
+  const held = () => { const a = document.activeElement; return reachable(a) ? a : document.body; };
+  /* give the keyboard to `el` if it can still take it, or else to the window in use */
+  function giveKeys(el) { (el !== document.body && reachable(el) ? el : active()?.el)?.focus({ preventScroll: true }); }
+  /* until the visitor does something, no window takes the keyboard, so the first Tab starts at the top of the page, on the skip link */
+  let idle = true;
+  addEventListener("pointerdown", () => { idle = false; }, true);
   /* a floating window that has just opened is in use, unless it opened by itself, only gives hints (the Guide), or the visitor is typing or in the control centre */
   function use(c, o = {}) {
     const a = held();
@@ -153,6 +159,8 @@ function Niri(opts) {
     if (i < ws.focus) ws.focus--;
     ws.focus = Math.max(0, Math.min(ws.focus, ws.cols.length - 1));
     c.el.classList.add("closing");
+    /* it fades for a moment, and must not hold on to the keyboard meanwhile */
+    c.el.inert = true;
     if (was) c.el.remove(); else setTimeout(() => c.el.remove(), reduce() ? 0 : 260);
     if (c.spec.onClose) c.spec.onClose();
     update();
@@ -225,6 +233,25 @@ function Niri(opts) {
     root.classList.toggle("overview", S.overview);
     root.classList.toggle("phone", S.phone);
   }
+  /* only what is on screen can take the keyboard: `inert` leaves out the other workspaces, windows scrolled out of view, and everything behind a fullscreen window.
+     The overview shows several workspaces as pictures to pick from, so there the windows stay clickable and only their contents are left out */
+  function reach() {
+    const off = (el, v) => { if (el && el.inert !== v) el.inert = v; };
+    off(vp, !!kc);
+    root.querySelectorAll(":scope > .skip, :scope > .bar, :scope > .dock").forEach((el) => off(el, !!kc));
+    const inside = (c) => c.el.querySelectorAll(":scope > .wb, :scope > .tb > .tb-b").forEach((el) => off(el, S.overview && c !== kc));
+    S.ws.forEach((ws, i) => {
+      off(ws.el, !S.overview && i !== S.cur);
+      ws.cols.forEach((c) => {
+        /* a neighbour showing more than a sliver counts as on screen */
+        const shown = c.x < ws.cam + S.W - 4 && c.x + c.px > ws.cam + 4;
+        off(c.el, !S.overview && c !== kc && !shown);
+        inside(c);
+      });
+    });
+    S.floats.forEach((c) => { off(c.el, S.overview || (!c.float.sticky && c.float.ws !== S.cur)); inside(c); });
+  }
+
   /* ---------- fullscreen: the window leaves the strip and fills the screen, inside a bezel ---------- */
   const KL = document.createElement("div");
   KL.className = "kiosk-layer";
@@ -270,12 +297,14 @@ function Niri(opts) {
       root.classList.add("kiosk-on");
       void c.el.offsetWidth;
       place(c.el, screenRect());
+      reach();
       c.el.focus({ preventScroll: true });
       if (c.spec.onFullscreen) c.spec.onFullscreen(true, c);
       listeners.forEach((f) => f(api));
     } else if (!on && kc) {
       const c = kc; kc = null;
       root.classList.remove("kiosk-on");
+      reach();
       if (instant) land(c);
       else { place(c.el, slotRect(c)); c.back = setTimeout(() => { land(c); update(); }, dur()); }
       if (c.spec.onFullscreen) c.spec.onFullscreen(false, c);
@@ -318,6 +347,7 @@ function Niri(opts) {
     if (inside) document.activeElement.blur();
     if (hot === c) hot = back && back.float ? back : null;
     c.el.classList.add("closing");
+    c.el.inert = true;
     setTimeout(() => c.el.remove(), reduce() ? 0 : 260);
     if (c.spec.onClose) c.spec.onClose();
     update();
@@ -395,24 +425,28 @@ function Niri(opts) {
 
   function update() {
     if (kc && F() !== kc) fullscreen(false, true);
+    const before = document.activeElement;
     layout();
     layoutFloats();
+    reach();
     const c = F();
     const a = held();
+    /* the keyboard was in something that is now out of sight: let go of it, and remember a text box, such as the Terminal's, for when its window is back in use */
+    if (a !== before && before.closest("[inert]")) { const w = colOf(before); if (w && isTyping(before)) w.kept = before; before.blur(); }
     /* a click inside a frame never reaches this page, so look for it here */
     if (a.tagName === "IFRAME" && FL.contains(a)) hot = colOf(a);
     /* the focused tiled window has changed, so that is the one in use now; an empty workspace has none to change to */
     if (c !== seen) { seen = c; if (c) hot = null; }
     const on = active();
-    if (on && !S.overview && !on.el.contains(a) && !a.closest("[data-keep-focus]") && !isTyping(a)) on.el.focus({ preventScroll: true });
+    if (on && !idle && !popped() && !S.overview && !on.el.contains(a) && !a.closest("[data-keep-focus]") && !isTyping(a)) { giveKeys(on.kept || on.el); on.kept = null; }
     if (c && c.spec.onFocus) c.spec.onFocus(c);
     syncDock();
     listeners.forEach((f) => f(api));
   }
   function toggleOverview(v) { S.overview = v ?? !S.overview; update(); }
   addEventListener("resize", () => update());
-  /* reaching a window with Tab counts as using it */
-  root.addEventListener("focusin", (e) => { const c = colOf(e.target); if (c) hot = c.float ? c : null; });
+  /* reaching a window with Tab counts as using it, and slides a partly visible one into view */
+  root.addEventListener("focusin", (e) => { const c = colOf(e.target); if (!c || S.overview) return; hot = c.float ? c : null; if (!c.float) focusEl(c); });
 
   function setAccent(el, a) { if (!a) return; el.style.setProperty("--accent", `var(--${a})`); el.style.setProperty("--accent-ink", `var(--${a}-ink, var(--${a}))`); }
   /* ---------- dock ---------- */
@@ -462,11 +496,32 @@ function Niri(opts) {
     dock.querySelectorAll(".dk-g[data-g]").forEach((g) => g.classList.toggle("current", +g.dataset.g === S.cur));
   }
 
+  /* ---------- pop-ups: the launcher, the shortcuts list, and the session menu cover the desk ---------- */
+  /* while one is open it has the keyboard: Esc closes it, Tab stays inside it, and no desk shortcut runs (see the keydown handler). Closing it gives the keyboard back to where it was */
+  const pops = [];
+  const popped = () => pops.find((p) => !p.el.hidden);
+  function popup(el, first) {
+    const p = { el, from: null };
+    /* `v` opens or closes it; nothing switches it. `to` is where the keyboard goes on closing, instead of back to where it was */
+    p.show = (v, to) => {
+      const on = v ?? el.hidden;
+      if (on === !el.hidden) return;
+      if (on) { p.from = held(); el.hidden = false; first().focus({ preventScroll: true }); }
+      else { el.hidden = true; giveKeys(to || p.from); p.from = null; }
+    };
+    p.tab = (back) => {
+      const all = [...el.querySelectorAll("a[href], button, input")].filter(reachable), i = all.indexOf(document.activeElement);
+      if (all.length) all[(i < 0 ? (back ? all.length - 1 : 0) : i + (back ? -1 : 1) + all.length) % all.length].focus();
+    };
+    pops.push(p);
+    return p;
+  }
+
   /* ---------- launcher ---------- */
   const L = document.createElement("div");
   L.className = "launcher";
   L.hidden = true;
-  L.innerHTML = `<div class="ln-box" role="dialog" aria-label="Launcher"><input id="ln-q" autocomplete="off" spellcheck="false" placeholder="Search apps, projects, and commands"><ul class="ln-list"></ul><p class="ln-foot"><kbd>Enter</kbd> open <kbd>Up</kbd><kbd>Down</kbd> choose <kbd>Esc</kbd> close</p></div>`;
+  L.innerHTML = `<div class="ln-box" role="dialog" aria-modal="true" aria-label="Launcher"><input id="ln-q" autocomplete="off" spellcheck="false" placeholder="Search apps, projects, and commands"><ul class="ln-list"></ul><p class="ln-foot"><kbd>Enter</kbd> open <kbd>Up</kbd><kbd>Down</kbd> choose <kbd>Esc</kbd> close</p></div>`;
   root.appendChild(L);
   const Lq = L.querySelector("input"), Ll = L.querySelector("ul");
   let Litems = [], Lsel = 0;
@@ -480,20 +535,18 @@ function Niri(opts) {
     Lsel = Math.min(Lsel, Math.max(0, Litems.length - 1));
     Ll.innerHTML = Litems.length ? Litems.map((it, i) => `<li class="${i === Lsel ? "sel" : ""}" data-i="${i}"><span class="ln-ic">${it.icon || ""}</span><span class="ln-l">${esc(it.label)}</span><span class="ln-h">${esc(it.hint)}</span></li>`).join("") : `<li class="none">Nothing matches. Try "resume" or "5-axis".</li>`;
   }
-  function launcher(v) {
-    L.hidden = !(v ?? L.hidden);
-    if (!L.hidden) { Lq.value = ""; Lsel = 0; renderL(); setTimeout(() => Lq.focus(), 0); }
-    else active()?.el.focus({ preventScroll: true });
-  }
+  const lp = popup(L, () => Lq);
+  function launcher(v) { if (L.hidden && v !== false) { Lq.value = ""; Lsel = 0; renderL(); } lp.show(v); }
+  /* what was picked may open a window, so the keyboard goes to the desk first, not back to a text box that would hold on to it */
+  function pick(it) { lp.show(false, active()?.el); if (it) it.run(); }
   Lq.addEventListener("input", () => { Lsel = 0; renderL(); });
   Lq.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { Lsel = (Lsel + 1) % Math.max(1, Litems.length); renderL(); e.preventDefault(); }
     else if (e.key === "ArrowUp") { Lsel = (Lsel - 1 + Litems.length) % Math.max(1, Litems.length); renderL(); e.preventDefault(); }
-    else if (e.key === "Enter") { const it = Litems[Lsel]; launcher(false); if (it) it.run(); e.preventDefault(); }
-    else if (e.key === "Escape") { launcher(false); e.preventDefault(); }
-    e.stopPropagation();
+    /* it closes the launcher, so stop here: the desk would take the same key for its own */
+    else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); pick(Litems[Lsel]); }
   });
-  Ll.addEventListener("click", (e) => { const li = e.target.closest("li[data-i]"); if (!li) return; const it = Litems[+li.dataset.i]; launcher(false); it.run(); });
+  Ll.addEventListener("click", (e) => { const li = e.target.closest("li[data-i]"); if (li) pick(Litems[+li.dataset.i]); });
   L.addEventListener("click", (e) => { if (e.target === L) launcher(false); });
 
   /* ---------- hotkey overlay ---------- */
@@ -507,10 +560,10 @@ function Niri(opts) {
     ["R", "Cycle width: 1/3, 1/2, 2/3"], ["F", "Maximise column"], ["Shift + F", "Fullscreen window"], ["V", "Float the window, or tile it again"], ["Shift + V", "Tile the last floating window"], ["C", "Centre column"],
     ["Q", "Close window"], ["O", "Overview"], ["D or Space", "Launcher"], ["T", "Terminal"], ["Esc", "Leave a text box, close overlays"],
   ].concat(opts.extraKeys || []);
-  HK.innerHTML = `<div class="hk-box" role="dialog" aria-label="Keyboard shortcuts"><h2>Important hotkeys</h2><p class="hk-sub">Every key works on its own, or with <kbd>Alt</kbd> held (the Mod key). With <kbd>Alt</kbd> they work even while typing.</p><dl>${keys.map(([k, v]) => `<div><dt>${k.split(" ").map((p) => (/^[A-Za-z0-9]+$/.test(p) && p !== "or" && p !== "to" ? `<kbd>${p}</kbd>` : p)).join(" ")}</dt><dd>${v}</dd></div>`).join("")}</dl><p class="hk-sub">${opts.eggHint || "There are a few secrets. The terminal is a good place to start."}</p></div>`;
+  HK.innerHTML = `<div class="hk-box" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabindex="-1"><h2>Important hotkeys</h2><p class="hk-sub">Every key works on its own, or with <kbd>Alt</kbd> held (the Mod key). With <kbd>Alt</kbd> they work even while typing.</p><dl>${keys.map(([k, v]) => `<div><dt>${k.split(" ").map((p) => (/^[A-Za-z0-9]+$/.test(p) && p !== "or" && p !== "to" ? `<kbd>${p}</kbd>` : p)).join(" ")}</dt><dd>${v}</dd></div>`).join("")}</dl><p class="hk-sub">${opts.eggHint || "There are a few secrets. The terminal is a good place to start."}</p></div>`;
   root.appendChild(HK);
-  HK.addEventListener("click", () => (HK.hidden = true));
-  const hotkeys = (v) => (HK.hidden = !(v ?? HK.hidden));
+  const hp = popup(HK, () => HK.querySelector(".hk-box")), hotkeys = hp.show;
+  HK.addEventListener("click", () => hotkeys(false));
 
   /* ---------- toasts ---------- */
   const T = document.createElement("div");
@@ -527,11 +580,27 @@ function Niri(opts) {
   }
 
   /* ---------- input ---------- */
-  const isTyping = (el) => el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+  /* a text box takes every letter; a slider or a tick box is an <input> too, but only needs the keys that work it */
+  const isTyping = (el) => !!el && (el.matches?.("input:not([type=range], [type=checkbox], [type=radio], [type=file]), textarea") || el.isContentEditable);
+  /* the keys a control uses itself, so the desk leaves them alone: Space and Enter press a button, and the arrow, Home, End, and Page keys move a slider or a clip. Alt gives the moving keys back to the desk */
+  const needsKey = (el, k, alt) => {
+    if (!el.matches) return false;
+    const slider = el.matches("input[type=range]"), clip = el.closest("video, audio");
+    if (k === "Space" || k === "Enter") return !slider && !!(clip || el.closest("button, a, input"));
+    return !alt && !!(slider || clip) && /^(Arrow|Home|End|Page)/.test(k);
+  };
   const seq = [];
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey) return;
-    if (!L.hidden) return;
+    if (e.key !== "Tab") idle = false;
+    const p = popped();
+    if (p) {
+      if (e.key === "Escape" || (e.code === "Slash" && p === hp)) { e.preventDefault(); p.show(false); }
+      else if (e.key === "Tab") { e.preventDefault(); p.tab(e.shiftKey); }
+      /* Alt and an arrow would leave the page, so only a text box keeps its Alt keys */
+      else if (e.altKey && !isTyping(e.target)) e.preventDefault();
+      return;
+    }
     const typing = isTyping(e.target);
     if (typing && !e.altKey) { if (e.key === "Escape") { const c = active(); e.target.blur(); c?.el.focus({ preventScroll: true }); } return; }
     seq.push(e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -551,13 +620,13 @@ function Niri(opts) {
       KeyO: () => toggleOverview(), KeyD: () => launcher(true), Space: () => launcher(true),
       KeyT: () => open("terminal"),
       KeyV: () => (sh ? lastFloat && S.floats.includes(lastFloat) && toggleFloat(lastFloat) : toggleFloat()),
-      Slash: () => hotkeys(), Escape: () => { if (!HK.hidden) hotkeys(false); else if (kc) fullscreen(false); else if (S.overview) toggleOverview(false); },
+      Slash: () => hotkeys(), Escape: () => { if (kc) fullscreen(false); else if (S.overview) toggleOverview(false); },
       Enter: () => S.overview && toggleOverview(false),
     }[k] || (/^Digit[1-9]$/.test(k) ? () => gotoWs(+k.slice(5) - 1) : null);
     const own = opts.keys && opts.keys[k];
     if (own) { e.preventDefault(); own(api, e); return; }
     if (act) {
-      if ((k === "Space" || k === "Enter") && e.target.closest && e.target.closest("button, a")) return;
+      if (needsKey(e.target, k, e.altKey)) return;
       if (k === "ArrowUp" || k === "ArrowDown") { const wb = e.target.closest && e.target.closest(".wb"); if (wb && wb.scrollHeight > wb.clientHeight && !e.altKey) return; }
       e.preventDefault();
       act();
@@ -698,7 +767,7 @@ function Niri(opts) {
     S, open, close, focusCol, focusTo, moveCol, moveToWs, cycleWidth, maximise, centre, ws, gotoWs, find, colOf, select, togglePin, widthLabel: (c) => WLABEL[c.w],
     fullscreen, isFullscreen: () => !!kc, openFloat, toggleFloat, closeFloat, floats: () => S.floats,
     setGap: (n) => { opts.gap = n; update(); },
-    overview: toggleOverview, launcher, hotkeys, toast, update,
+    overview: toggleOverview, launcher, hotkeys, popup, popped, giveKeys, toast, update,
     onChange: (f) => listeners.push(f), focused: F, current: W, root, vp,
   });
   opts.workspaces.forEach((w, i) => (w.open || []).forEach((id) => open(id, { ws: i, silent: true, end: true })));

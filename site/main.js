@@ -80,11 +80,13 @@ clock.onclick = () => { taps++; if (taps === 1) cc(); clearTimeout(tapT); tapT =
 
 /* session menu */
 const ss = document.querySelector(".session");
-function session(v) { ss.hidden = !v; if (v) ss.querySelector("button").focus(); }
+const session = wm.popup(ss, () => ss.querySelector("button")).show;
 ss.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-s]");
   if (!b && e.target !== ss) return;
   session(false);
   if (b) wm.toast({ lock: "Locked", suspend: "Suspended", reboot: "Rebooting", off: "Shutting down" }[b.dataset.s], { lock: "Just kidding. The portfolio stays open.", suspend: "Coffee break over. Back to work.", reboot: "Re-zeroing the machine. Done.", off: "Not before you have seen the 5-axis part." }[b.dataset.s]);
 });
-ss.addEventListener("keydown", (e) => { if (e.key === "Escape") { session(false); e.stopPropagation(); } });
+
+/* the first Tab on the page lands on this link; it goes past the bar to the window in use */
+document.getElementById("skip").addEventListener("click", (e) => { e.preventDefault(); if (wm.S.overview) wm.overview(false); wm.giveKeys(); });

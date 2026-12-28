@@ -67,6 +67,11 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: headless Chromium here draws only about 15 frames a second at 1440 x 900, so judge an animation by its path, not by its number of frames. Playwright is not in the repo: scripts outside it can borrow another project's `playwright-core`.
 - 2026-12-28: `F()` is only the focused *tiled* window. Anything that acts on "the window" must use `active()`, which is the floating window in use (`hot`) or `F()`, or be given the window, as `close(c)` is. `document.activeElement` cannot answer this alone, because Appearance redraws itself after each choice and drops the focus. The Guide has `aside: true`, so opening it never takes the keys from the window it describes; clicking it does.
 - 2026-12-28: `document.activeElement` can be a button in a panel that has already closed, so ask `held()` in `engine.js` what really has the keyboard. A click inside a frame never reaches this page either: `update()` looks for a focused `IFRAME` instead.
+- 2026-12-28: `reach()` in `engine.js` is the one place that marks what is off screen as `inert`, and `update()` runs it. An inert window ignores clicks as well as keys, so in the Overview only the windows' contents are inert, never the windows. A text box that goes out of sight is remembered (`kept`) and gets the keyboard back with its window.
+- 2026-12-28: a pop-up that covers the desk must register with `wm.popup(el, first)`; the keydown handler asks `popped()` before running any shortcut. Never give a pop-up its own Esc handler on an input: it stops working once the keyboard leaves that input.
+- 2026-12-28: a slider and a tick box are `<input>` too, so `isTyping()` means text boxes only, and `needsKey()` lists the keys a control keeps. A panel that redraws itself, such as Appearance, must put the keyboard back on the new copy of the button.
+- 2026-12-28: no window takes the keyboard until the first key or click (`idle` in `engine.js`); otherwise the first Tab would start inside About and miss the skip link.
+- 2026-12-28: a 2 px ring measures about 1.2 px at the 85 percent scale, because the browser rounds it to whole screen pixels. That is not a bug.
 
 ## Open items worth knowing
 

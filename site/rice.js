@@ -228,6 +228,9 @@ const sw = (C) => `<span class="sw">${["bg", "a1", "a2", "a3", "a4"].map((k) => 
 function renderSettings(b) {
   sBody = b;
   const m = mode(), scrollTop = b.scrollTop;
+  /* the redraw replaces the button just pressed, so note which one it was and give the keyboard to its new copy */
+  const a = document.activeElement;
+  const at = !b.contains(a) ? "" : a.id ? "#" + a.id : Object.entries(a.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join("");
   b.innerHTML = `<div class="rice">
     <p class="kicker">Appearance</p><h2>Make the desk yours</h2>
     <p class="rice-note">Everything here changes live and is remembered in this browser.</p>
@@ -259,6 +262,7 @@ function renderSettings(b) {
     <div class="row foot"><button type="button" class="btn" id="rice-reset">Reset to default</button><button type="button" class="btn ghost" id="rice-copy">Copy settings</button></div>
   </div>`;
   b.scrollTop = scrollTop;
+  if (at) b.querySelector(at)?.focus({ preventScroll: true });
   b.querySelectorAll(".wp canvas").forEach((c) => { const k = c.parentElement.dataset.wall, x = c.getContext("2d"); GEN[k](x, c.width, c.height, wallColours(), 1.5); });
   b.querySelectorAll("input[type=range]").forEach((r) => r.addEventListener("input", () => { r.nextElementSibling.textContent = r.value + r.nextElementSibling.textContent.replace(/[\d.]+/, ""); set({ [r.dataset.k]: +r.value }, true); }));
   b.querySelector("#rice-anim").addEventListener("change", (e) => set({ anim: e.target.checked }));

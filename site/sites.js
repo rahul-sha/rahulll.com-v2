@@ -61,6 +61,10 @@ function note(s, url) {
   if (!canFrame(s)) return `${what} ${esc(s.host)} cannot be shown inside another page, so <a href="${url}" target="_blank" rel="noopener">open it in a new tab</a>.`;
   return `${what} ${s.shot ? "Click it" : "The Load button"} to use <a href="${url}" target="_blank" rel="noopener">${esc(s.host)}</a> live in this window.`;
 }
+/* What a framed site may do: run its scripts, send its forms, and open links in a new tab. It can never move this page elsewhere.
+   A site marked own_storage also keeps its own address, which some need to load their own pictures and saved settings. That is safe
+   because a framed site never has this page's address; one that did could undo its own sandbox, so never frame this site inside itself. */
+const sandbox = (s) => "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" + (s.ownStorage ? " allow-same-origin" : "");
 function renderSite(b, api, s) {
   const url = s.private ? "" : "https://" + s.host + "/";
   /* the picture shows first; the live site loads only when the visitor asks, so four windows do not cost four page loads */
@@ -73,7 +77,7 @@ function renderSite(b, api, s) {
     : `<a class="br-live" href="${url}" target="_blank" rel="noopener" aria-label="Open ${esc(s.host)} in a new tab">${media}<span class="br-hint">${ICON.ext} Open ${esc(s.host)} in a new tab</span></a>`;
   b.innerHTML = `<div class="br">
     <div class="br-bar">
-      <button type="button" class="br-ib" aria-label="Back" disabled>${ICON.back}</button><button type="button" class="br-ib" aria-label="Forward" disabled>${ICON.fwd}</button><button type="button" class="br-ib br-reload" aria-label="Reload">${ICON.reload}</button>
+      <button type="button" class="br-ib br-reload" aria-label="Reload">${ICON.reload}</button>
       <span class="br-url">${s.private ? ICON.lock + "<span>Private project</span>" : ICON.lock + `<span>${esc(s.host)}</span>`}</span>
       ${url ? `<a class="br-ib" href="${url}" target="_blank" rel="noopener" aria-label="Open ${esc(s.host)} in a new tab" title="Open in a new tab">${ICON.ext}</a>` : ""}
     </div>
@@ -83,7 +87,7 @@ function renderSite(b, api, s) {
   </div>`;
   const bindGo = () => {
     const go = b.querySelector(".br-go, button.br-live");
-    if (go) go.onclick = () => { b.querySelector(".br-view").innerHTML = `<iframe src="${url}" title="${esc(s.title)}" referrerpolicy="no-referrer-when-downgrade" allow="fullscreen; clipboard-write"></iframe><div class="br-load go"></div>`; };
+    if (go) go.onclick = () => { b.querySelector(".br-view").innerHTML = `<iframe src="${url}" title="${esc(s.title)}" referrerpolicy="no-referrer-when-downgrade" allow="fullscreen; clipboard-write" sandbox="${sandbox(s)}"></iframe><div class="br-load go"></div>`; };
   };
   bindGo();
   watchMedia(b);
@@ -108,10 +112,11 @@ function renderSite(b, api, s) {
 /* Off the clock opens on this hub: one bento board for the sites, smart home, homelab, prints, and gaming.
    Which windows start open is set in main.js; every other tile opens its window beside the hub. Tiles take the accent of the window they open. */
 function renderHub(b, api) {
+  /* the blurb is HTML from the build, already escaped, so only its tags come out */
   const first = (h) => h.replace(/<[^>]+>/g, "").split(/(?<=\.)\s/)[0];
   const pill = (t) => `<span class="hb-pill">${esc(t)}</span>`;
   const shot = (src) => (src ? `<img src="${src}" alt="" loading="lazy" decoding="async">` : "");
-  const site = (s, cls = "") => `<button type="button" class="bt bph ${cls}" data-site="${s.id}" style="${hueStyle(s.accent)}">${shot(s.thumb)}${pill(s.tag)}<b class="t">${esc(s.title)}</b>${cls.includes("w2") ? `<span class="s2">${esc(first(s.blurb))}</span>` : ""}</button>`;
+  const site = (s, cls = "") => `<button type="button" class="bt bph ${cls}" data-site="${s.id}" style="${hueStyle(s.accent)}">${shot(s.thumb)}${pill(s.tag)}<b class="t">${esc(s.title)}</b>${cls.includes("w2") ? `<span class="s2">${first(s.blurb)}</span>` : ""}</button>`;
   const nas = (DEVICES[0] || ["[NAS]"])[0], model = nas.split(" ").pop();
   const svc = LAB.filter((l) => !l[0].startsWith("["));
   const prints = PRINTS.filter((p) => p.img), printer = PRINTER;

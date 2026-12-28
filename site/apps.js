@@ -7,7 +7,7 @@ function renderContact(b, api) {
   b.innerHTML = `<div class="contact"><p class="kicker">Say hello</p><h2>Got a part that needs making?</h2>
     ${ME.email ? `<p class="lede">The quickest way to reach me is email.</p>
     <p class="c-mail"><span id="c-addr">${esc(ME.email)}</span><button type="button" class="c-copy">Copy</button></p>` : `<p class="lede">The quickest way to reach me is a message on any of these.</p>`}
-    <p class="about-links">${ME.links.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</p></div>`;
+    <p class="about-links">${ME.links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("")}</p></div>`;
   b.querySelector(".c-copy")?.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(ME.email); api.toast("Copied", "Email address is on your clipboard", 2000); }
     catch (_) { const r = document.createRange(); r.selectNodeContents(b.querySelector("#c-addr")); getSelection().removeAllRanges(); getSelection().addRange(r); }
@@ -19,7 +19,7 @@ function baseCommands(extra = {}) {
   /* every window in the dock can be opened by its id, plus "work" for Projects */
   const map = Object.fromEntries(Object.keys(apps).filter((k) => !apps[k].hidden).map((k) => [k, k]).concat([["work", "projects"]]));
   return Object.assign({
-    whoami: () => `${ME.name}, ${ME.role.toLowerCase()} in ${ME.place}. Specialist-generalist, begrudgingly.`,
+    whoami: () => `${esc(ME.name)}, ${esc(ME.role.toLowerCase())} in ${esc(ME.place)}. Specialist-generalist, begrudgingly.`,
     ls: () => Object.keys(map).map((k) => `<span class="t-dir">${k}/</span>`).join("  ") + "  <span class=dim>.secrets</span>",
     cat: (a, p, api) => {
       if (!a[0]) return "cat: which one? Try <b>cat resume</b>";

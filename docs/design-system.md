@@ -2,7 +2,7 @@
 
 Made from: 2026-12-25, commit 3a74590 (after pull request 43)
 
-Version 2.4, 25 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
+Version 2.5, 28 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
 
 ## Purpose and scope
 
@@ -11,6 +11,8 @@ This is the standard for rahulll.com as a desktop. Version 2, of 30 October 2026
 It does not cover the sites and tools shown in the Off the clock workspace; they keep their own designs and are only pictured or framed here.
 
 ## Since version 2
+
+Version 2.5, 28 December 2026: the Back and Forward buttons are gone from site windows, since a page here cannot see or move through the history of a site it frames. Reload, the address, and the new-tab button stay.
 
 Version 2.4, 25 December 2026: the doc catches up with pull requests 34 to 43. There is an editor at `/admin` (Sveltia CMS, PR 34). The Resume window and PDF gained a Projects list, and Off the clock gained a private Cartographer window, two thirds wide (PR 39). The About page shows the email address and the "Open to" line (PR 43). On the Off the clock hub, the first site takes a large tile; if the other site tiles come to an odd number, the last one goes wide so the board has no gap.
 
@@ -158,7 +160,7 @@ Chrome
 - Two windows can share one column, stacked: a site declares `under` and sits below the one it names. Grid Walk and Chop Shop share a 1/3 column this way.
 - Floating windows (Guide, music player, the picture viewer) sit above the strip, can be dragged by the title bar, and can be pinned so they follow every workspace. Their buttons work like any other window's. The viewer opens centred and sized to its picture (clear of the rail on phones), with the caption and a Full size link in a strip under it.
 - Window shadows fall under the dock rather than being clipped by it.
-- Site windows frame a live site with a browser-style bar (back, forward, reload, address) and no body padding.
+- Site windows frame a live site with a browser-style bar (reload, address, open in a new tab) and no body padding.
 
 Content patterns, in the order they appear in a detail window
 
@@ -217,7 +219,7 @@ Content comes in a few kinds, and each kind is a list of items with a fixed set 
 | --- | --- | --- | --- |
 | Project | Engineering | id, stage (design, simulate, make, test), title, short (one word for the dock), image, caption, summary, steps, outcome, year, role, team, result, tools (optional, falls back to the stage tools), media (section or video slots), flagship yes or no, start_open (true opens it on Engineering at the start, in order), order | A tile in Projects and its own detail window |
 | Print | Off the clock | id, title, short (one word for the dock), render image, caption (optional), printer, material, why, story, notes, settings (layer, infill, supports, time), MakerWorld link or private, photos in use | A card in 3D prints and its own detail window |
-| Site | Off the clock | id, title, host, tag, accent, blurb, stats, stack, private (no live version), shot (screenshot), video, embed yes or no, width (1/3, 1/2, 2/3), under (stack below another site), order | A tile on the Off the clock hub and a browser window with the screenshot; the live site loads on click unless the site is private or refuses framing |
+| Site | Off the clock | id, title, host, tag, accent, blurb, stats, stack, private (no live version), shot (screenshot), video, embed yes or no, own_storage (only for a site whose pictures stay blank in its window), width (1/3, 1/2, 2/3), under (stack below another site), order | A tile on the Off the clock hub and a browser window with the screenshot; the live site loads on click unless the site is private or refuses framing |
 | Resume | Hello | jobs (dates, role, place, one line), projects_note, projects (name, line, the window it opens), study (as jobs), tools | The Resume window and the PDF the build makes |
 | Skills | Hello | per stage: tools and the project ids that prove them; beyond engineering: name, line, link target | The Skills window; the proof chips open projects |
 | Homelab | Off the clock | heading (the window title line, also on its hub tile), services (name, line, accent), devices (name, line) | The Homelab window |
@@ -239,7 +241,7 @@ Content lives in folders of Markdown files, one item per folder with its images 
 
 The pipeline has four steps: Markdown in `content/`, then `npm run build`, then `dist/`, then Vercel.
 
-A GitHub Action (Build check) runs the content check and the build on every pull request and on main, and the version check on pull requests, so a missing field fails the check before it reaches the site. Vercel builds and deploys main on every merge.
+A GitHub Action (Build check) runs the content check, the build, and a smoke test in a browser on every pull request and on main, and the version check on pull requests, so a missing field fails the check before it reaches the site. Vercel builds and deploys main on every merge.
 
 Folders
 
@@ -264,9 +266,10 @@ rahulll.com-v2/
   build/
     build.js       reads content/, writes dist/site/content.js, WebP images, resume.pdf
     check-version.js, version.test.js   the version check and its tests
+    smoke.js       opens the built site in a browser and fails when something is broken
     ignore-build.sh   skips previews for docs-only pushes
   .github/workflows/build.yml   the Build check
-  vercel.json      build command, dist/ output, security headers
+  vercel.json      build command, dist/ output, security headers, caching
 ```
 
 A print's `index.md`

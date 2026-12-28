@@ -17,7 +17,8 @@ It shows his engineering work (Make, Design, Simulate, Test) and what he does of
 
 - Start: `npm install`, `npm run build`, then `npx serve dist` and open the address it prints. The weather chip shows "Weather" locally.
 - Check: `npm test` (the same as `npm run check`) validates content only, lists every missing required field, and fails if any is missing; optional fields, such as a project's year and result, can be empty without a warning. GitHub runs it on every pull request and every push to `main`.
-- Test: there are no browser tests. `npm test` checks content, and `npm run check:version` also runs the unit tests in `build/*.test.js` (`node --test build/version.test.js` runs them alone). Also verify in a browser (Playwright is fine) at 1440, 1024, 390 portrait, and 844 landscape, in light and dark, and with reduced motion turned on, console clean, no horizontal overflow.
+- Smoke test: `npm run smoke` builds, then opens the built site in headless Chromium (`build/smoke.js`, Playwright): four sizes, light and dark, console clean, nothing too wide, and a few behaviours that broke before. GitHub runs it on every pull request and every push to `main`. It needs the browser once: `npx playwright install --only-shell chromium`. `npm run smoke:dist` skips the build.
+- Test: `npm test` checks content, and `npm run check:version` also runs the unit tests in `build/*.test.js` (`node --test build/version.test.js` runs them alone). The smoke test does not judge looks, so for a visual change also verify in a browser at 1440, 1024, 390 portrait, and 844 landscape, in light and dark, and with reduced motion turned on, console clean, no horizontal overflow.
 - Version: `npm run check:version` (GitHub runs it on every pull request) fails when `site/`, `content/`, `index.html`, or `favicon.svg` changed but `"version"` in `package.json` did not go up. Last number for a fix, middle for a feature, first for a redesign; About shows it.
 - Link preview: `npm run og` redraws `content/about/og.jpg`; run it after changing the About name, role, or portrait, then commit the image.
 - Deploy: merge to `main` and Vercel builds production. Each pull request gets a preview link. `build/ignore-build.sh` skips previews when everything pushed changes only Markdown outside `content/` or files in `docs/`; production always builds.
@@ -28,7 +29,7 @@ It shows his engineering work (Make, Design, Simulate, Test) and what he does of
 - `site/main.js` sets the workspaces and dock; `engine.js` and `engine.css` are the window manager (no content here).
 - `site/desk.js` and `desk.css` are the shell; `render.js` draws windows from `dist/site/content.js`; `sites.js` is the Off the clock hub and the site windows; `data.js` and `apps.js` hold shared helpers.
 - `site/rice.js` is Appearance. The default preset is "Rahul's rice"; do not change it without asking.
-- `build/build.js` is the whole pipeline. A new content kind needs code there and a renderer in `render.js`.
+- `build/build.js` is the whole pipeline; it stamps each script and stylesheet in `index.html` with its contents (`?v=`), so `vercel.json` can cache them for a year. A new content kind needs code there and a renderer in `render.js`.
 - `docs/project-notes.md` holds decisions, traps, and links that earlier threads learned: read it before starting, and add a dated line for each lasting fact in the same pull request. `docs/handoff/t3-code.md` says how the work runs in T3 Code.
 - `docs/design-system.md` is the look, `docs/roadmap.md` the plan, and `AGENTS.md` points other agents here.
 - Trilium (Vibe Coding Projects) keeps copies of the "Build map" and "Design system" pages; sync them with the `trilium-project-docs` skill after a merged change to the build or the design.

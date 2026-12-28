@@ -175,6 +175,83 @@ test("dragging a slider by touch does not swipe the desk", async (t) => {
   clean(problems);
 });
 
+/* ---------- the keyboard: mistakes fixed in pull request 51 ---------- */
+/* what has the keyboard, and which workspace and window are in use */
+const keys = (page) => page.evaluate(() => {
+  const el = document.activeElement, w = el.closest(".win");
+  return { on: el.id || el.className || el.tagName, inside: el.closest(".launcher, .hotkeys, .session")?.classList[0] || (w ? w.dataset.key : ""), ws: [...document.querySelectorAll(".ws")].findIndex((x) => x.classList.contains("current")) + 1, using: document.querySelector(".ws.current .win.focused")?.dataset.key };
+});
+
+test("a pop-up holds the keyboard, and Esc closes it", async (t) => {
+  const { page, problems } = await desk(t, { saved: QUICK });
+  const start = await keys(page);
+  assert.equal(start.using, "about");
+  for (const open of ["Space", "?", "e"]) {
+    await press(page, open);
+    const { inside } = await keys(page);
+    assert.ok(inside && inside !== "about", `${open} opens a pop-up`);
+    for (let i = 0; i < 6; i++) { await page.keyboard.press("Tab"); assert.equal((await keys(page)).inside, inside, `${inside}: Tab stays inside`); }
+    /* the launcher's box takes letters as typing, so only the other two can show a shortcut leaking through */
+    if (open !== "Space") await press(page, "q", "2");
+    await press(page, "Escape");
+    const { inside: back, ws, using } = await keys(page);
+    assert.deepEqual([back, ws, using], ["about", 1, "about"], `${inside}: Esc closes it, and nothing behind it moved`);
+  }
+  clean(problems);
+});
+
+test("Tab starts at the skip link and only reaches what is on screen", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: QUICK });
+  await press(page, "Tab");
+  assert.equal((await keys(page)).on, "skip", "the first Tab shows the skip link");
+  await press(page, "Enter");
+  assert.equal((await keys(page)).inside, "about", "the link leads to the window in use");
+  let stops = 0;
+  for (; stops < 150; stops++) {
+    await page.keyboard.press("Tab");
+    const at = await page.evaluate(() => {
+      const el = document.activeElement, w = el.closest(".win"), r = w && w.getBoundingClientRect();
+      return { end: el === document.body, stop: `${w?.dataset.key}: ${el.textContent.trim().slice(0, 30)}`, hidden: !!w && (!w.closest(".ws.current") && !w.classList.contains("floating") || r.right <= 4 || r.left >= innerWidth - 4), other: !!w && !w.classList.contains("floating") && !w.classList.contains("focused") };
+    });
+    if (at.end) break;
+    assert.equal(at.hidden, false, `${at.stop} is off screen`);
+    assert.equal(at.other, false, `${at.stop} did not make its window the one in use`);
+  }
+  assert.ok(stops > 10 && stops < 150, `Tab walks through the page and out again (${stops} stops)`);
+  clean(problems);
+});
+
+test("a hidden Terminal lets go of the keyboard, and a slider keeps only its own keys", async (t) => {
+  const { page, problems } = await desk(t, { saved: QUICK });
+  await press(page, "t");
+  assert.equal((await keys(page)).on, "t-in");
+  await page.keyboard.type("open projects");
+  await press(page, "Enter");
+  assert.equal((await keys(page)).inside, "projects", "the window it opened has the keyboard");
+  await press(page, "s");
+  await page.locator("#rice-blur").focus();
+  await press(page, "End");
+  const end = await page.locator("#rice-blur").inputValue();
+  await press(page, "ArrowLeft");
+  assert.notEqual(await page.locator("#rice-blur").inputValue(), end, "an arrow key moves the slider");
+  await press(page, "1");
+  assert.equal((await keys(page)).ws, 1, "a number key still changes workspace");
+  clean(problems);
+});
+
+test("the key that skips the intro does nothing else", async (t) => {
+  const { page, problems } = await desk(t);
+  await page.reload({ waitUntil: "commit" });
+  await page.waitForFunction(() => document.getElementById("desk")?.classList.contains("booting"));
+  await page.keyboard.press("q");
+  await page.waitForFunction(() => !["preboot", "booting", "boot-wait", "boot-zoom"].some((c) => document.getElementById("desk").classList.contains(c)));
+  await settled(page);
+  assert.equal((await win(page, "about")).count, 1, "Q skips the intro without closing About");
+  await press(page, "q");
+  assert.equal((await win(page, "about")).count, 0, "the next Q closes it as usual");
+  clean(problems);
+});
+
 /* ---------- what is inside: content, live sites, and file names ---------- */
 test("plain text from content shows as typed, and build-made HTML is not escaped twice", async (t) => {
   /* every plain field gets a tag and an ampersand; every HTML field gets a ready-made one */

@@ -129,9 +129,9 @@ function Niri(opts) {
   function close() {
     const ws = W(), c = F();
     if (!c) return;
-    const was = kc === c;
-    /* closing on the way back from fullscreen fades out where it is, so only stop the return */
-    if (was) fullscreen(false, true); else clearTimeout(c.back);
+    /* a window in fullscreen, or on its way back, goes at once: left to fade, it would sit there unseen and take clicks */
+    const was = c.kiosk;
+    unfull(c);
     ws.cols.splice(ws.focus, 1);
     ws.focus = Math.max(0, Math.min(ws.focus, ws.cols.length - 1));
     c.el.classList.add("closing");

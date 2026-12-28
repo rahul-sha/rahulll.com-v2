@@ -47,7 +47,7 @@ function Niri(opts) {
       e.stopPropagation();
       if (col.float) return ({ float: () => toggleFloat(col), pin: () => togglePin(col), close: () => closeFloat(col) })[b.dataset.act]?.();
       focusEl(col);
-      ({ width: cycleWidth, max: maximise, full: () => fullscreen(), float: () => toggleFloat(col), close: close })[b.dataset.act]?.();
+      ({ width: cycleWidth, max: maximise, full: () => fullscreen(), float: () => toggleFloat(col), close: () => close(col) })[b.dataset.act]?.();
     });
     dragFloat(col);
     el.querySelector(".tb").addEventListener("dblclick", (e) => { if (!e.target.closest("button") && !col.float) { focusEl(col); fullscreen(); } });
@@ -70,8 +70,9 @@ function Niri(opts) {
     const fl = S.floats.find((c) => c.key === spec.key);
     /* a floating window shows above the desk but below a fullscreen window, so end fullscreen first, as opening a tiled window does; `behind` is for one that opens by itself */
     if ((fl || spec.floating || o.floating) && kc && !o.behind) fullscreen(false, true);
-    if (fl) { if (!fl.float.sticky) fl.float.ws = S.cur; front(fl); update(); return fl; }
-    if (spec.floating || o.floating) return openFloat(spec);
+    if (fl) { if (!fl.float.sticky) fl.float.ws = S.cur; front(fl); use(fl, o); update(); return fl; }
+    if (spec.floating || o.floating) return openFloat(spec, null, o);
+    hot = null;
     const hit = find(spec.key);
     if (hit) { S.cur = hit[0]; S.ws[hit[0]].focus = hit[1]; if (S.overview) toggleOverview(false); return update(); }
     const wi = o.ws ?? S.cur;
@@ -86,6 +87,7 @@ function Niri(opts) {
     return col;
   }
   function focusEl(col) {
+    if (!col.float) hot = null;
     for (let i = 0; i < S.ws.length; i++) {
       const j = S.ws[i].cols.indexOf(col);
       if (j >= 0) {
@@ -101,10 +103,21 @@ function Niri(opts) {
   const lead = (c) => { const ws = S.ws.find((w) => w.cols.includes(c)); return (ws && upper(ws, ws.cols.indexOf(c))) || c; };
   const W = () => S.ws[S.cur];
   const F = () => W().cols[W().focus];
-  function focusCol(d) { const ws = W(); if (!ws.cols.length) return; ws.focus = Math.max(0, Math.min(ws.cols.length - 1, ws.focus + d)); ws.centred = false; update(); }
+  /* the floating window in use, if any. Opening or clicking one sets it; going to a tiled window clears it. The browser's own focus cannot say this alone, as Appearance redraws itself and loses it */
+  let hot = null, seen = null;
+  /* the window the keys act on: the floating one in use while it is on screen, or the focused tiled one */
+  const active = () => (hot && !kc && !S.overview && S.floats.includes(hot) && (hot.float.sticky || hot.float.ws === S.cur) ? hot : F());
+  /* a floating window that has just opened is in use, unless it opened by itself, only gives hints (the Guide), or the visitor is typing or in the control centre */
+  function use(c, o = {}) {
+    const a = document.activeElement;
+    if (o.behind || c.spec.aside || isTyping(a) || a?.closest("[data-keep-focus]")) return;
+    if (!c.el.contains(a)) c.from = a;
+    hot = c;
+  }
+  function focusCol(d) { hot = null; const ws = W(); if (!ws.cols.length) return; ws.focus = Math.max(0, Math.min(ws.cols.length - 1, ws.focus + d)); ws.centred = false; update(); }
   /* swipes and drags move a whole column, so they step over the other half of a stacked pair */
   function stepCol(d) { const x = F() && F().x; focusCol(d); if (F() && F().x === x && !atEdge(d)) focusCol(d); }
-  function focusTo(i) { const ws = W(); if (!ws.cols.length) return; ws.focus = i < 0 ? ws.cols.length - 1 : Math.min(i, ws.cols.length - 1); update(); }
+  function focusTo(i) { hot = null; const ws = W(); if (!ws.cols.length) return; ws.focus = i < 0 ? ws.cols.length - 1 : Math.min(i, ws.cols.length - 1); update(); }
   function moveCol(d) {
     const ws = W(), i = ws.focus, j = i + d;
     if (j < 0 || j >= ws.cols.length) return bump(d);
@@ -114,6 +127,7 @@ function Niri(opts) {
   function moveToWs(d) {
     const from = W(), c = F(), t = S.cur + d;
     if (!c || t < 0 || t >= S.ws.length) return;
+    hot = null;
     unfull(c);
     from.cols.splice(from.focus, 1);
     from.focus = Math.max(0, Math.min(from.focus, from.cols.length - 1));
@@ -126,13 +140,15 @@ function Niri(opts) {
   function cycleWidth() { const c = F() && lead(F()); if (!c) return; if (c.full) c.full = false; else c.w = (c.w + 1) % WIDTHS.length; update(); }
   function maximise() { const c = F() && lead(F()); if (!c) return; c.full = !c.full; update(); }
   function centre() { const ws = W(); if (!F()) return; ws.centred = true; update(); }
-  function close() {
-    const ws = W(), c = F();
+  function close(c = active()) {
     if (!c) return;
+    if (c.float) return closeFloat(c);
+    const ws = S.ws.find((w) => w.cols.includes(c)), i = ws.cols.indexOf(c);
     /* a window in fullscreen, or on its way back, goes at once: left to fade, it would sit there unseen and take clicks */
     const was = c.kiosk;
     unfull(c);
-    ws.cols.splice(ws.focus, 1);
+    ws.cols.splice(i, 1);
+    if (i < ws.focus) ws.focus--;
     ws.focus = Math.max(0, Math.min(ws.focus, ws.cols.length - 1));
     c.el.classList.add("closing");
     if (was) c.el.remove(); else setTimeout(() => c.el.remove(), reduce() ? 0 : 260);
@@ -140,7 +156,7 @@ function Niri(opts) {
     update();
   }
   function ws(d) { gotoWs(S.cur + d); }
-  function gotoWs(i) { if (i < 0 || i >= S.ws.length) return; S.cur = i; update(); }
+  function gotoWs(i) { if (i < 0 || i >= S.ws.length) return; hot = null; S.cur = i; update(); }
 /* past the first or last window: on to the neighbouring workspace, landing on its nearest window */
   const atEdge = (d) => { const w = W(); return !w.cols.length || (d > 0 ? w.focus >= w.cols.length - 1 : w.focus <= 0); };
   function spill(d) { const t = S.cur + d; if (t < 0 || t >= S.ws.length) return bump(d); const w = S.ws[t]; w.focus = d > 0 ? 0 : Math.max(0, w.cols.length - 1); gotoWs(t); }
@@ -238,6 +254,7 @@ function Niri(opts) {
     if (on && !kc) {
       const c = F(); if (!c) return;
       if (S.overview) toggleOverview(false);
+      hot = null;
       kc = c;
       /* still on its way back: turn it round from where it is */
       if (c.kiosk) clearTimeout(c.back);
@@ -277,7 +294,7 @@ function Niri(opts) {
     f.w = Math.max(220, Math.min(f.w, S.W - 16)); f.h = Math.max(120, Math.min(f.h, S.H - 16));
     f.x = Math.max(8, Math.min(f.x, S.W - f.w - 8)); f.y = Math.max(8, Math.min(f.y, S.H - f.h - 8));
   }
-  function openFloat(spec, rect) {
+  function openFloat(spec, rect, opt) {
     const c = makeCol(spec), o = spec.float || {};
     const w = rect ? rect.width : o.w || 340, h = rect ? rect.height : o.h || 220;
     c.float = { w, h, sticky: !!o.sticky, ws: S.cur,
@@ -286,29 +303,39 @@ function Niri(opts) {
     c.el.classList.add("floating");
     S.floats.push(c);
     front(c);
+    use(c, opt);
     update();
     return c;
   }
   function closeFloat(c) {
+    /* a double click on its close button asks twice */
+    if (!S.floats.includes(c)) return;
     S.floats.splice(S.floats.indexOf(c), 1);
+    /* give the keyboard back to the window underneath: to the button that opened this one, if it is there */
+    const inside = c.el.contains(document.activeElement);
+    if (inside) document.activeElement.blur();
     c.el.classList.add("closing");
     setTimeout(() => c.el.remove(), reduce() ? 0 : 260);
     if (c.spec.onClose) c.spec.onClose();
     update();
+    if (inside && active()?.el.contains(c.from)) c.from.focus({ preventScroll: true });
   }
   function togglePin(c) { c.float.sticky = !c.float.sticky; c.float.ws = S.cur; update(); toast(c.float.sticky ? "Pinned" : "Unpinned", c.float.sticky ? `${esc(c.spec.title)} now follows you to every workspace.` : `${esc(c.spec.title)} stays on this workspace.`, 2200); }
   function toggleFloat(c) {
-    c = c || F();
+    c = c || active();
     if (!c) return;
     if (c.float) {
       S.floats.splice(S.floats.indexOf(c), 1);
       delete c.float;
+      hot = null;
       c.el.classList.remove("floating", "away", "float-top");
       Object.assign(c.el.style, { width: "", height: "" });
       const ws = W(), at = ws.cols.length ? ws.focus + 1 : 0;
       ws.cols.splice(at, 0, c); ws.focus = at; ws.strip.appendChild(c.el);
       update();
     } else {
+      /* moving it drops the browser's focus: remember a text box, such as the Terminal's */
+      const a = document.activeElement, typing = c.el.contains(a) && isTyping(a);
       unfull(c);
       const ws = S.ws.find((w) => w.cols.includes(c));
       const r = { left: c.x - ws.cam + 30, top: S.gap + 30, width: Math.min(c.px, 460), height: Math.min(S.H - 2 * S.gap - 60, 420) };
@@ -317,7 +344,10 @@ function Niri(opts) {
       c.float = { x: r.left, y: r.top, w: r.width, h: r.height, sticky: false, ws: S.cur };
       c.el.classList.add("floating");
       c.el.classList.remove("focused");
-      S.floats.push(c); front(c); update();
+      S.floats.push(c); front(c);
+      seen = F(); hot = c;
+      update();
+      if (typing) a.focus({ preventScroll: true });
     }
   }
   function dragFloat(c) {
@@ -340,7 +370,7 @@ function Niri(opts) {
     };
     c.el.querySelector(".tb").addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) start(e, "move"); });
     c.el.querySelector(".rz").addEventListener("pointerdown", (e) => start(e, "size"));
-    c.el.addEventListener("pointerdown", () => c.float && front(c));
+    c.el.addEventListener("pointerdown", () => { if (!c.float) return; front(c); if (hot !== c && !c.el.contains(document.activeElement)) c.from = document.activeElement; hot = c; });
   }
   function layoutFloats() {
     S.floats.forEach((c) => {
@@ -358,13 +388,18 @@ function Niri(opts) {
     layout();
     layoutFloats();
     const c = F();
-    if (c && !S.overview && document.activeElement && !c.el.contains(document.activeElement) && !FL.contains(document.activeElement) && !document.activeElement.closest("[data-keep-focus]") && !isTyping(document.activeElement)) c.el.focus({ preventScroll: true });
+    /* the focused tiled window has changed, so that is the one in use now */
+    if (c !== seen) { seen = c; hot = null; }
+    const on = active();
+    if (on && !S.overview && document.activeElement && !on.el.contains(document.activeElement) && !document.activeElement.closest("[data-keep-focus]") && !isTyping(document.activeElement)) on.el.focus({ preventScroll: true });
     if (c && c.spec.onFocus) c.spec.onFocus(c);
     syncDock();
     listeners.forEach((f) => f(api));
   }
   function toggleOverview(v) { S.overview = v ?? !S.overview; update(); }
   addEventListener("resize", () => update());
+  /* reaching a window with Tab counts as using it */
+  root.addEventListener("focusin", (e) => { const c = colOf(e.target); if (c) hot = c.float ? c : null; });
 
   function setAccent(el, a) { if (!a) return; el.style.setProperty("--accent", `var(--${a})`); el.style.setProperty("--accent-ink", `var(--${a}-ink, var(--${a}))`); }
   /* ---------- dock ---------- */
@@ -435,7 +470,7 @@ function Niri(opts) {
   function launcher(v) {
     L.hidden = !(v ?? L.hidden);
     if (!L.hidden) { Lq.value = ""; Lsel = 0; renderL(); setTimeout(() => Lq.focus(), 0); }
-    else if (F()) F().el.focus({ preventScroll: true });
+    else active()?.el.focus({ preventScroll: true });
   }
   Lq.addEventListener("input", () => { Lsel = 0; renderL(); });
   Lq.addEventListener("keydown", (e) => {
@@ -485,7 +520,7 @@ function Niri(opts) {
     if (e.ctrlKey || e.metaKey) return;
     if (!L.hidden) return;
     const typing = isTyping(e.target);
-    if (typing && !e.altKey) { if (e.key === "Escape") { e.target.blur(); F() && F().el.focus({ preventScroll: true }); } return; }
+    if (typing && !e.altKey) { if (e.key === "Escape") { const c = active(); e.target.blur(); c?.el.focus({ preventScroll: true }); } return; }
     seq.push(e.key.length === 1 ? e.key.toLowerCase() : e.key);
     if (seq.length > 12) seq.shift();
     for (const egg of opts.eggs || []) {
@@ -499,7 +534,7 @@ function Niri(opts) {
       ArrowUp: () => (sh ? moveToWs(-1) : ws(-1)), KeyK: () => (sh ? moveToWs(-1) : ws(-1)),
       ArrowDown: () => (sh ? moveToWs(1) : ws(1)), KeyJ: () => (sh ? moveToWs(1) : ws(1)),
       Home: () => focusTo(0), End: () => focusTo(-1),
-      KeyR: cycleWidth, KeyF: () => (sh ? fullscreen() : maximise()), KeyC: centre, KeyQ: close,
+      KeyR: cycleWidth, KeyF: () => (sh ? fullscreen() : maximise()), KeyC: centre, KeyQ: () => close(),
       KeyO: () => toggleOverview(), KeyD: () => launcher(true), Space: () => launcher(true),
       KeyT: () => open("terminal"),
       KeyV: () => (sh ? lastFloat && S.floats.includes(lastFloat) && toggleFloat(lastFloat) : toggleFloat()),
@@ -671,7 +706,8 @@ function Term(body, api, cmds, o = {}) {
     help: () => "Commands: " + Object.keys(all).filter((k) => !all[k].secret).sort().join(", ") + "<br><span class=dim>Press Esc to hand the keyboard back to the desktop.</span>",
     clear: () => { out.innerHTML = ""; return ""; },
     echo: (a) => esc(a.join(" ")),
-    exit: () => { setTimeout(() => api.close(), 150); return "logout"; },
+    /* closes its own window, floating or tiled, even if another one is in use by then */
+    exit: () => { setTimeout(() => { const c = api.colOf(body); if (c) api.close(c); }, 150); return "logout"; },
     history: () => hist.map((h, i) => `${i + 1}  ${esc(h)}`).join("<br>"),
   }, cmds);
   for (const k of ["sudo", "rm", "vim", "emacs", "exit"]) if (all[k]) all[k].secret = !["exit"].includes(k);

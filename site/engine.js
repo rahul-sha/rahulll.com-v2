@@ -107,17 +107,19 @@ function Niri(opts) {
   let hot = null, seen = null;
   /* the window the keys act on: the floating one in use while it is on screen, or the focused tiled one */
   const active = () => (hot && !kc && !S.overview && S.floats.includes(hot) && (hot.float.sticky || hot.float.ws === S.cur) ? hot : F());
+  /* what has the keyboard; a button in a panel that has just closed does not count */
+  const held = () => { const a = document.activeElement; return a && a.getClientRects().length ? a : document.body; };
   /* a floating window that has just opened is in use, unless it opened by itself, only gives hints (the Guide), or the visitor is typing or in the control centre */
   function use(c, o = {}) {
-    const a = document.activeElement;
-    if (o.behind || c.spec.aside || isTyping(a) || a?.closest("[data-keep-focus]")) return;
+    const a = held();
+    if (o.behind || c.spec.aside || isTyping(a) || a.closest("[data-keep-focus]")) return;
     if (!c.el.contains(a)) c.from = a;
     hot = c;
   }
-  function focusCol(d) { hot = null; const ws = W(); if (!ws.cols.length) return; ws.focus = Math.max(0, Math.min(ws.cols.length - 1, ws.focus + d)); ws.centred = false; update(); }
+  function focusCol(d) { const ws = W(); if (!ws.cols.length) return; hot = null; ws.focus = Math.max(0, Math.min(ws.cols.length - 1, ws.focus + d)); ws.centred = false; update(); }
   /* swipes and drags move a whole column, so they step over the other half of a stacked pair */
   function stepCol(d) { const x = F() && F().x; focusCol(d); if (F() && F().x === x && !atEdge(d)) focusCol(d); }
-  function focusTo(i) { hot = null; const ws = W(); if (!ws.cols.length) return; ws.focus = i < 0 ? ws.cols.length - 1 : Math.min(i, ws.cols.length - 1); update(); }
+  function focusTo(i) { const ws = W(); if (!ws.cols.length) return; hot = null; ws.focus = i < 0 ? ws.cols.length - 1 : Math.min(i, ws.cols.length - 1); update(); }
   function moveCol(d) {
     const ws = W(), i = ws.focus, j = i + d;
     if (j < 0 || j >= ws.cols.length) return bump(d);
@@ -156,7 +158,7 @@ function Niri(opts) {
     update();
   }
   function ws(d) { gotoWs(S.cur + d); }
-  function gotoWs(i) { if (i < 0 || i >= S.ws.length) return; hot = null; S.cur = i; update(); }
+  function gotoWs(i) { if (i < 0 || i >= S.ws.length) return; S.cur = i; if (F()) hot = null; update(); }
 /* past the first or last window: on to the neighbouring workspace, landing on its nearest window */
   const atEdge = (d) => { const w = W(); return !w.cols.length || (d > 0 ? w.focus >= w.cols.length - 1 : w.focus <= 0); };
   function spill(d) { const t = S.cur + d; if (t < 0 || t >= S.ws.length) return bump(d); const w = S.ws[t]; w.focus = d > 0 ? 0 : Math.max(0, w.cols.length - 1); gotoWs(t); }
@@ -311,9 +313,10 @@ function Niri(opts) {
     /* a double click on its close button asks twice */
     if (!S.floats.includes(c)) return;
     S.floats.splice(S.floats.indexOf(c), 1);
-    /* give the keyboard back to the window underneath: to the button that opened this one, if it is there */
-    const inside = c.el.contains(document.activeElement);
+    /* give the keyboard back to where it was: another floating window, or the button that opened this one */
+    const inside = c.el.contains(document.activeElement), back = colOf(c.from);
     if (inside) document.activeElement.blur();
+    if (hot === c) hot = back && back.float ? back : null;
     c.el.classList.add("closing");
     setTimeout(() => c.el.remove(), reduce() ? 0 : 260);
     if (c.spec.onClose) c.spec.onClose();
@@ -324,6 +327,8 @@ function Niri(opts) {
   function toggleFloat(c) {
     c = c || active();
     if (!c) return;
+    /* moving it drops the browser's focus: remember a text box, such as the Terminal's */
+    const a = document.activeElement, typing = c.el.contains(a) && isTyping(a);
     if (c.float) {
       S.floats.splice(S.floats.indexOf(c), 1);
       delete c.float;
@@ -334,8 +339,6 @@ function Niri(opts) {
       ws.cols.splice(at, 0, c); ws.focus = at; ws.strip.appendChild(c.el);
       update();
     } else {
-      /* moving it drops the browser's focus: remember a text box, such as the Terminal's */
-      const a = document.activeElement, typing = c.el.contains(a) && isTyping(a);
       unfull(c);
       const ws = S.ws.find((w) => w.cols.includes(c));
       const r = { left: c.x - ws.cam + 30, top: S.gap + 30, width: Math.min(c.px, 460), height: Math.min(S.H - 2 * S.gap - 60, 420) };
@@ -347,8 +350,8 @@ function Niri(opts) {
       S.floats.push(c); front(c);
       seen = F(); hot = c;
       update();
-      if (typing) a.focus({ preventScroll: true });
     }
+    if (typing) a.focus({ preventScroll: true });
   }
   function dragFloat(c) {
     const start = (e, mode) => {
@@ -370,7 +373,14 @@ function Niri(opts) {
     };
     c.el.querySelector(".tb").addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) start(e, "move"); });
     c.el.querySelector(".rz").addEventListener("pointerdown", (e) => start(e, "size"));
-    c.el.addEventListener("pointerdown", () => { if (!c.float) return; front(c); if (hot !== c && !c.el.contains(document.activeElement)) c.from = document.activeElement; hot = c; });
+    c.el.addEventListener("pointerdown", (e) => {
+      if (!c.float) return;
+      front(c);
+      if (hot !== c && !c.el.contains(document.activeElement)) c.from = document.activeElement;
+      hot = c;
+      /* starting a drag stops the browser moving the keyboard here, so a slider or text box would keep it */
+      if (e.target.closest(".tb, .rz") && !e.target.closest("button")) c.el.focus({ preventScroll: true });
+    });
   }
   function layoutFloats() {
     S.floats.forEach((c) => {
@@ -388,10 +398,13 @@ function Niri(opts) {
     layout();
     layoutFloats();
     const c = F();
-    /* the focused tiled window has changed, so that is the one in use now */
-    if (c !== seen) { seen = c; hot = null; }
+    const a = held();
+    /* a click inside a frame never reaches this page, so look for it here */
+    if (a.tagName === "IFRAME" && FL.contains(a)) hot = colOf(a);
+    /* the focused tiled window has changed, so that is the one in use now; an empty workspace has none to change to */
+    if (c !== seen) { seen = c; if (c) hot = null; }
     const on = active();
-    if (on && !S.overview && document.activeElement && !on.el.contains(document.activeElement) && !document.activeElement.closest("[data-keep-focus]") && !isTyping(document.activeElement)) on.el.focus({ preventScroll: true });
+    if (on && !S.overview && !on.el.contains(a) && !a.closest("[data-keep-focus]") && !isTyping(a)) on.el.focus({ preventScroll: true });
     if (c && c.spec.onFocus) c.spec.onFocus(c);
     syncDock();
     listeners.forEach((f) => f(api));

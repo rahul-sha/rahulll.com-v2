@@ -373,8 +373,8 @@ const RAIL_STOPS = ["bottom", "middle", "top"];
 if (!RAIL_STOPS.includes(D.rail)) D.rail = "bottom";
 /* how far above its resting place the rail sits at each stop, in px; "bottom" is where the CSS puts it */
 function railStops() {
-  /* read --rail-rest, not the rail's own bottom, which is part-way through its slide just after a reload or a rotation; 84 is for browsers without @property */
-  const H = desk.clientHeight, h = rail.offsetHeight, gap = parseFloat(getComputedStyle(rail).getPropertyValue("--rail-rest")) || 84;
+  /* the resting place comes from scroll-margin-bottom (index.html), not the rail's own bottom, which is part-way through its slide just after a reload or a rotation */
+  const H = desk.clientHeight, h = rail.offsetHeight, gap = parseFloat(getComputedStyle(rail).scrollMarginBottom) || 0;
   /* the top stop sits under the first window's title bar, so its close button stays reachable */
   const topInset = (parseFloat(getComputedStyle(desk).gridTemplateRows) || 8) + 52;
   return { bottom: 0, middle: Math.max(0, Math.round((H - h) / 2 - gap)), top: Math.max(0, Math.round(H - topInset - h - gap)) };

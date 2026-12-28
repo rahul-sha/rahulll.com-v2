@@ -410,9 +410,8 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 #desk.phone { grid-template-rows: max(8px, env(safe-area-inset-top)) minmax(0, 1fr) auto; }
 .phone > .viewport { grid-row: 2; } .phone > .dock { grid-row: 3; }
 #desk.phone > .bar { position: absolute; z-index: 40; }
-/* --rail-rest is how high the rail rests with nothing added; as a registered length it never animates, so desk.js can read it while the rail slides */
-@property --rail-rest { syntax: "<length>"; inherits: false; initial-value: 0px; }
-.phone .bar, .phone.bar-attached .bar { --rail-rest: calc(max(8px, env(safe-area-inset-bottom)) + 76px); right: max(6px, env(safe-area-inset-right)); bottom: calc(var(--rail-rest) + var(--rail-y, 0px)); transition: bottom .28s var(--ease, ease); margin: 0; flex-direction: column; gap: 6px; min-height: 0; padding: 6px; border-radius: var(--r); border-width: 1px; box-shadow: 0 10px 30px rgb(0 0 0 / .28); }
+/* --rail-rest is how high the rail rests with nothing added. scroll-margin-bottom only carries it to desk.js: it shows nothing and never animates, so it can be read while the rail slides */
+.phone .bar, .phone.bar-attached .bar { --rail-rest: calc(max(8px, env(safe-area-inset-bottom)) + 76px); scroll-margin-bottom: var(--rail-rest); right: max(6px, env(safe-area-inset-right)); bottom: calc(var(--rail-rest) + var(--rail-y, 0px)); transition: bottom .28s var(--ease, ease); margin: 0; flex-direction: column; gap: 6px; min-height: 0; padding: 6px; border-radius: var(--r); border-width: 1px; box-shadow: 0 10px 30px rgb(0 0 0 / .28); }
 /* the rail matches the dock: its corners follow the Appearance radius, its buttons the dock buttons' */
 .phone .bar .ib, .phone .pill { border-radius: calc(var(--r) * .7); } .phone .pills { border-radius: calc(var(--r) * .8); } .phone .pill b { border-radius: calc(var(--r) * .5); }
 .phone.dock-hide .bar { --rail-rest: calc(max(8px, env(safe-area-inset-bottom)) + 16px); }

@@ -308,7 +308,7 @@ function Niri(opts) {
   }
   function dragFloat(c) {
     const start = (e, mode) => {
-      if (!c.float || e.button > 0) return;
+      if (!c.float || e.button > 0 || c.el.classList.contains("dragging")) return;
       e.preventDefault();
       front(c);
       const sx = e.clientX, sy = e.clientY, f = { ...c.float }, z = zoom();

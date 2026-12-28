@@ -63,7 +63,7 @@ function syncGuide() {
   gBody.querySelector(".gd-n").textContent = `Tip ${tipI + 1} of ${TIPS.length}`;
   gBody.querySelector(".gd-x").innerHTML = TIPS[tipI];
 }
-const guideSpec = { key: "guide", title: "Guide", icon: ICON.guide, accent: "a3", floating: true, float: { w: 300, h: 340, sticky: true }, render: renderGuide, onClose: () => { D.guide = false; saveD(); syncCC(); } };
+const guideSpec = { key: "guide", title: "Guide", icon: ICON.guide, accent: "a3", floating: true, aside: true, float: { w: 300, h: 340, sticky: true }, render: renderGuide, onClose: () => { D.guide = false; saveD(); syncCC(); } };
 const guideOpen = () => wm.floats().some((c) => c.key === "guide");
 function toggleGuide(v, o) {
   const on = v ?? !guideOpen();
@@ -463,7 +463,7 @@ function menuFor(t) {
       mi("Move right", () => { wm.select(c); wm.moveCol(1); }, { icon: ICON.fwd, kbd: "⇧L" }),
       ...others.map(([w, i]) => mi(`Move to ${w.name}`, () => { wm.select(c); wm.moveToWs(i - S.cur); }, { icon: ICON.grid })),
       SEP,
-      mi("Close", () => { wm.select(c); wm.close(); }, { icon: ICON.close, kbd: "Q", danger: true }),
+      mi("Close", () => { wm.select(c); wm.close(c); }, { icon: ICON.close, kbd: "Q", danger: true }),
     ];
   }
   const dk = t.closest(".dk");
@@ -472,7 +472,7 @@ function menuFor(t) {
     return [
       mi(a.dockLabel || a.title, null, { head: true }),
       mi(open ? "Show window" : "Open", () => wm.open(id, dk.dataset.ws != null ? { ws: +dk.dataset.ws } : {}), { icon: a.icon }),
-      open ? mi("Close", () => { wm.open(id); wm.close(); }, { icon: ICON.close, danger: true }) : null,
+      open ? mi("Close", () => { const f = wm.floats().find((x) => x.key === id); if (f) return wm.closeFloat(f); wm.open(id); wm.close(wm.focused()); }, { icon: ICON.close, danger: true }) : null,
       SEP,
       mi(R.labels === "shown" ? "Hide dock labels" : "Show dock labels", () => set({ labels: R.labels === "shown" ? "hidden" : "shown" })),
       mi(R.dock === "always" ? "Auto-hide the dock" : "Always show the dock", () => set({ dock: R.dock === "always" ? "auto" : "always" })),

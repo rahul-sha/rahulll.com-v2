@@ -65,9 +65,11 @@ function syncGuide() {
 }
 const guideSpec = { key: "guide", title: "Guide", icon: ICON.guide, accent: "a3", floating: true, float: { w: 300, h: 340, sticky: true }, render: renderGuide, onClose: () => { D.guide = false; saveD(); syncCC(); } };
 const guideOpen = () => wm.floats().some((c) => c.key === "guide");
-function toggleGuide(v) {
+function toggleGuide(v, o) {
   const on = v ?? !guideOpen();
-  if (on && !guideOpen()) { guideSpec.float = wm.S.phone ? { w: wm.S.W - 70, h: 150, x: "left", sticky: true } : { w: 300, h: 340, sticky: true }; wm.open(guideSpec); D.guide = true; saveD(); }
+  /* a guide covered by a fullscreen window counts as not showing, so G brings it out instead of closing it unseen */
+  if (v == null && guideOpen() && wm.isFullscreen()) wm.open(guideSpec);
+  else if (on && !guideOpen()) { guideSpec.float = wm.S.phone ? { w: wm.S.W - 70, h: 150, x: "left", sticky: true } : { w: 300, h: 340, sticky: true }; wm.open(guideSpec, o); D.guide = true; saveD(); }
   else if (!on && guideOpen()) wm.closeFloat(wm.floats().find((c) => c.key === "guide"));
   syncCC();
 }
@@ -286,7 +288,7 @@ function calendar() {
 const TOG = [
   ["night", ICON.sun, "Night light", "Warmer colours", () => D.night, () => setNight(!D.night)],
   ["dnd", ICON.bell, "Do not disturb", "Quiet pop-ups", () => D.dnd, () => setDnd(!D.dnd)],
-  ["guide", ICON.guide, "Guide", "Floating hints", () => guideOpen(), () => toggleGuide()],
+  ["guide", ICON.guide, "Guide", "Floating hints", () => guideOpen(), () => toggleGuide(!guideOpen())],
   ["music", ICON.music, "Music", "Player window", () => musicOpen(), () => toggleMusic()],
   ["dark", ICON.moon, "Dark mode", "Light or dark", () => getComputedStyle(document.documentElement).colorScheme.includes("dark"), () => desk.querySelector("[data-theme-toggle]").click()],
   ["intro", ICON.grid, "Intro", "Replay it now", () => false, () => { cc(false); boot(true); }],
@@ -362,7 +364,7 @@ function finishBoot(silent) {
   if (wm.S.overview && booting) wm.overview(false);
   booting = false;
   desk.classList.remove("preboot", "booting", "boot-wait", "boot-zoom");
-  if (D.guide && !guideOpen()) setTimeout(() => toggleGuide(true), silent ? 0 : 150);
+  if (D.guide && !guideOpen()) setTimeout(() => toggleGuide(true, { behind: true }), silent ? 0 : 150);
   railHint();
 }
 ["keydown", "pointerdown", "wheel"].forEach((ev) => addEventListener(ev, () => { if (booting && desk.classList.contains("booting")) finishBoot(); }, { capture: true, passive: true }));

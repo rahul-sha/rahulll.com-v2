@@ -2,7 +2,7 @@
 
 Made from: 2026-12-25, commit 3a74590 (after pull request 43)
 
-Version 2.5, 28 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
+Version 2.6, 28 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
 
 ## Purpose and scope
 
@@ -11,6 +11,8 @@ This is the standard for rahulll.com as a desktop. Version 2, of 30 October 2026
 It does not cover the sites and tools shown in the Off the clock workspace; they keep their own designs and are only pictured or framed here.
 
 ## Since version 2
+
+Version 2.6, 28 December 2026: on a small phone held sideways the rail stands in two columns, so all of it shows. The Guide stops 6 px short of the rail on phones, with a slimmer title bar. Floating windows go back to their size and side after a rotation or a change of interface scale. The first tap on a hidden dock only brings it up.
 
 Version 2.5, 28 December 2026: the Back and Forward buttons are gone from site windows, since a page here cannot see or move through the history of a site it frames. Reload, the address, and the new-tab button stay.
 
@@ -124,7 +126,7 @@ Instrument Serif appears only inside The Aperture's stand-in preview, because st
 
 Breakpoints
 
-- Up to 700 px wide is a phone: one column at a time, swipe between windows, scale 100%, the bar becomes a vertical rail floating at the bottom right above the dock (icons only, no clock), guide docked to the bottom edge and narrowed to clear the rail, Overview button hidden. Tap areas are at least 44 px tall: rail buttons and workspace icons 44 by 44 px, window buttons 36 by 44 px, chips and About links 44 px tall.
+- Up to 700 px wide is a phone: one column at a time, swipe between windows, scale 100%, the bar becomes a vertical rail floating at the bottom right above the dock (icons only, no clock), guide docked to the bottom edge and narrowed to clear the rail, Overview button hidden. On a screen up to 420 px tall the rail stands in two columns under its grip, with the same buttons at the same size. Tap areas are at least 44 px tall: rail buttons and workspace icons 44 by 44 px, window buttons 36 by 44 px, chips and About links 44 px tall.
 - Up to 1180 px wide is a tablet: dock labels move under their icons, windows keep their tiled widths.
 - Above that is a desktop at 85% scale, which is what makes the screen feel bigger than it is.
 - The page declares a viewport, charset, and language, so phones get the phone layout rather than a shrunken desktop.
@@ -139,14 +141,14 @@ The shell is the part that never changes between pages: it frames every window t
 | Skip link | "Skip to the windows" on --a2 with --on-a text and an --fg ring, top left, above every other layer | The first Tab on the page. Hidden above the screen until it has the keyboard; Enter goes past the bar to the window in use. |
 | Overview button | An icon-only square on --surf2, the same size as the other bar icons, with three columns that fold into a grid of tiles on hover | Opens the overview (O) and fills in while the overview is open. Hidden on phones. |
 | Workspace switcher | Three pills, each an icon tile plus name: a person for Hello, a gear for Engineering, a coffee cup for Off the clock | Each pill takes its workspace accent (Hello a1, Engineering a2, Off the clock a4); the current one is filled with a solid icon tile. Click or scroll to switch. A fourth workspace is a design decision, not a content edit. |
-| Dock | Floating at the bottom: Overview pinned first on desktop (it does what the bar's Overview button does), then only the current workspace's apps, plus Contact and Style. Style opens Appearance as a pinned panel on the right, 400 px wide and full height | Icons 48 px with labels; a dot marks a running app. A window opened from another window (a project, a print) gets its own dock button while it is open, labelled with one word: the short field in its Markdown, or the first word of its title. Its corners follow --r, and it attaches to the screen edge when the bar does. Scrolling over it steps through the windows. Right-click opens, closes, and toggles labels or auto-hide. Hidden in the overview. |
+| Dock | Floating at the bottom: Overview pinned first on desktop (it does what the bar's Overview button does), then only the current workspace's apps, plus Contact and Style. Style opens Appearance as a pinned panel on the right, 400 px wide and full height | Icons 48 px with labels; a dot marks a running app. A window opened from another window (a project, a print) gets its own dock button while it is open, labelled with one word: the short field in its Markdown, or the first word of its title. Its corners follow --r, and it attaches to the screen edge when the bar does. Scrolling over it steps through the windows. Right-click opens, closes, and toggles labels or auto-hide. When it hides itself, a tap on the strip it leaves in view only brings it up. Hidden in the overview. |
 | Overview | All workspaces as a vertical stack at about a third scale, two and a half visible, with no tint over them | O, the Overview button in the bar or the dock, or the bar. Scroll on the sides to move between workspaces, over a workspace to slide its windows. Click a window to focus it, click empty space to land on the scrolled-to workspace. The intro plays here. |
 | Launcher | D or Space, a search box over every app, project, site, and preset | At most eight results, arrow keys and Enter. Anything that can be opened must be findable here. |
 | Control centre | N or the clock: night light, do not disturb, guide, intro replay, music with its visualiser, calendar, and the weather card (sky and the next 12 hours). The header reads rahul@portfolio | A panel under the bar, 380 px, closes on outside click. |
 | Context menu | Right-click anywhere | Windows: width, maximise, fullscreen, float, centre, move, move to workspace, close. Dock: open, close, labels, auto-hide. Desktop: launcher, overview, wallpaper, preset, appearance, light or dark, control centre, shortcuts, guide, session. Escape and arrows work. |
 | Edge glow | A soft wash of --a2 over the outer 5 percent of the screen at the left or right, spanning only the middle three fifths of the height with a soft fade at each end (full height and a tenth wide until PRs 20 and 21), with a 3 px bar that fills while it waits | Shows while the mouse rests at an edge and the desk is about to step; never shown on phones, in the overview, or over floating windows. |
 | Toasts | Title plus one line, top right, 3.6 s | Suppressed by do not disturb except for the do not disturb message itself. Used for eggs and confirmations, never for errors a visitor must act on. |
-| Guide | A pinned floating window of hints, one per app or window kind, plus a set of rotating tips (13 at present, counted from the content) | On by default, G hides it, the choice is kept. Keeps its blur over the whole window. On phones it docks to the bottom at 150 px tall, 54 px narrower than the screen so the rail stays clear. |
+| Guide | A pinned floating window of hints, one per app or window kind, plus a set of rotating tips (13 at present, counted from the content) | On by default, G hides it, the choice is kept. Keeps its blur over the whole window. On phones it docks to the bottom at 150 px tall and stops 6 px short of the rail, so its resize corner stays in reach. |
 | Shortcuts overlay | The ? key, a dialog listing every key | Every new action gets a key and a line here. It scrolls with the arrow keys on short screens. |
 | Session menu | E: lock, suspend, reboot, shut down | Jokes only; nothing destructive. |
 
@@ -159,7 +161,7 @@ Chrome
 - Title bar: icon, title, then width badge (1/3, 1/2, 2/3), maximise, fullscreen, pin, float, close. The focused window shows a --ring outline of --ring-w.
 - Tiled windows live in a horizontal strip per workspace at one of three widths; a window declares its default width, and since 31 Oct 2026 windows open at 1/3 at Rahul's ask. The exceptions are Smart home and the terminal (1/2) and Cartographer (2/3). Maximise fills the screen, fullscreen leaves the strip and sits inside a bezel.
 - Two windows can share one column, stacked: a site declares `under` and sits below the one it names. Grid Walk and Chop Shop share a 1/3 column this way.
-- Floating windows (Guide, music player, the picture viewer) sit above the strip, can be dragged by the title bar, and can be pinned so they follow every workspace. Their buttons work like any other window's. The viewer opens centred and sized to its picture (clear of the rail on phones), with the caption and a Full size link in a strip under it.
+- Floating windows (Guide, music player, the picture viewer) sit above the strip, can be dragged by the title bar, and can be pinned so they follow every workspace. Their buttons work like any other window's. Each keeps to its own size and side when the screen or the interface scale changes; one the visitor has dragged or resized keeps that place and size instead, squeezed only while the screen is too small. The viewer opens centred and sized to its picture (clear of the rail on phones), with the caption and a Full size link in a strip under it.
 - Window shadows fall under the dock rather than being clipped by it.
 - Site windows frame a live site with a browser-style bar (reload, address, open in a new tab) and no body padding.
 
@@ -209,7 +211,7 @@ Input rules
 - Focus ring: 2 px in --ring, 2 px outside the control, on everything that takes the keyboard. The launcher search draws it 2 px inside, because its box would cut it off, and the Terminal input has it too. Windows show their own ring, and the shortcuts list shows none.
 - Sliders, tick boxes, and clips keep only the keys that work them (arrows, Home, End, and Page for sliders and clips, Space for tick boxes and clips); every other shortcut still runs.
 - Wheel: over the strip it moves between windows (vertical wheel included, except inside a scrolling body, where Shift makes it horizontal); over the workspace pills or the dock it does the same; in the overview it slides windows when over a workspace and switches workspaces elsewhere.
-- Past the end: at the last window, one more scroll gives a small bump, and a second within two seconds carries on into the next workspace (the first window of it). Swiping past the end on a phone does the same.
+- Past the end: at the last window, one more scroll gives a small bump, and a second within two seconds carries on into the next workspace (the first window of it). Swiping past the end on a phone does the same. At the very first and very last window there is nowhere to go, so the window bumps and slides back.
 - Drag: press and drag on the desktop or a title bar to slide the strip, like a swipe. Inside a window, press and hold still for about a quarter of a second first, so selecting text and clicking still work.
 - Edge rest: resting the mouse in the outer 5 percent of the screen at the left or right, within the middle three fifths of the height and never over a window's title bar, focuses the next window that way after 350 ms, then keeps stepping every 750 ms while it stays there, with the edge glow showing the wait. The top and bottom fifths and title bars are left out so reaching for a close button does not scroll the desk.
 - Touch: swipe left and right between windows, up and down between workspaces; the guide and dock shrink to fit.

@@ -25,8 +25,9 @@ This file replaces the project memory the work had in the Claude app. Since 25th
 
 Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk portfolio)" R0eWecilrwbq.
 
-- Build map: render 99WmKPj00FDY, HTML note 35MTQvMz0Zm2 (last synced to "after PR 41"), text copy UqtA7sJGlXLr (stale).
-- Design system: render ILHEBA4UeF6x, HTML note dibo7Xx9ysJn (2.3), text copy 8mn5BffaXBBd (stale, 2.1).
+- Build map: render 99WmKPj00FDY, HTML note 35MTQvMz0Zm2, text copy UqtA7sJGlXLr (last rewritten in full after PR 34, with a dated section at its end for each sync since).
+- Design system: render ILHEBA4UeF6x, HTML note dibo7Xx9ysJn, text copy 8mn5BffaXBBd.
+- All four were last synced on 2026-12-28, after PR 51 (design system 2.5). Change this line with each sync.
 - Shared viewer PageViewer Qm19610ZyYi0 is already attached to both renders; no manual step needed.
 - Edit HTML notes with exact snippets (`edit_note_content`), using `get_note_content` as the base, since local copies go stale.
 
@@ -62,7 +63,7 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - Project clips load only when on screen (`watchClips` in `site/render.js`; `data-src` and `preload="none"`). Adding autoplay clips without that once dropped mobile Lighthouse from 85 to 52.
 - 2026-12-25: the editor's sign-in asks GitHub for `public_repo` only (`SCOPE` in `api/auth.js`; was `repo,user`). Sveltia's own `scope=repo,user` in the address is ignored on purpose. If this repository turns private, sign-in needs `repo` again. An old grant keeps its wide access until it is revoked at https://github.com/settings/applications.
 - 2026-12-25: `overrides` in `package.json` moves svgo 4.1.0 (under Sveltia) to css-select 7, css-what 8.1, and domutils 4.1, which clears 5 `npm audit` findings without the downgrade `npm audit fix --force` offers. It is the same bump as svgo's open pull request https://github.com/svg/svgo/pull/2357, and applies to svgo 4.1.0 only: delete it once svgo moves on. It does not change the editor: `sveltia-cms.js` is a ready-made file that would fetch its own svgo from unpkg, but only for SVG optimising, which `admin/config.yml` leaves off and the `/admin` security header blocks. Look again before turning on `transformations` or letting unpkg into `script-src`.
-- 2026-12-28: never measure something while it animates. The phone rail read its own `bottom` part-way through its slide, and its height while its buttons grew (`.ib` sets a `transition-duration` with no property, so every change on it animates, size included). Read the resting place from `scroll-margin-bottom`, which carries `--rail-rest` and never animates, and let the `ResizeObserver` in `desk.js` place the rail again when its height changes.
+- 2026-12-28: never measure something while it animates. The phone rail read its own `bottom` part-way through its slide, and its height while its buttons grew (`.ib` had a `transition-duration` with no property, so every change on it animated, size included; since 1.2.7 it names its properties, and new rules must too). Read the resting place from `scroll-margin-bottom`, which carries `--rail-rest` and never animates, and let the `ResizeObserver` in `desk.js` place the rail again when its height changes.
 - 2026-12-28: a part dragged by touch needs `touch-action: none` in the CSS, or the browser takes an up or down drag for a scroll and cancels it, and its code must also stop on `pointercancel`. Test it with real touch input (CDP `Input.dispatchTouchEvent`): made-up pointer events skip `touch-action`, so the bug does not show. Wait for animations to end, not for a fixed time, before reading positions.
 - 2026-12-28: a window coming back from fullscreen stays in the fullscreen layer (`c.kiosk` is true) until its timer (`c.back`) lands it, after `kc` is already empty. Any code that moves a window somewhere else must call `unfull(c)` first (`site/engine.js`), and "instant" must mean before the function returns, never `setTimeout(…, 0)`. Floating windows sit inside `.viewport`, so no z-index lifts them over the fullscreen layer: opening one ends fullscreen first, unless it opens by itself (`behind: true`, the Guide after the intro).
 - 2026-12-28: headless Chromium here draws only about 15 frames a second at 1440 x 900, so judge an animation by its path, not by its number of frames. Playwright is in the repo since 2026-12-28, for `npm run smoke`.
@@ -77,6 +78,10 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: a slider and a tick box are `<input>` too, so `isTyping()` means text boxes only, and `needsKey()` lists the keys a control keeps. A panel that redraws itself, such as Appearance, must put the keyboard back on the new copy of the button.
 - 2026-12-28: no window takes the keyboard until the first key or click (`idle` in `engine.js`); otherwise the first Tab would start inside About and miss the skip link.
 - 2026-12-28: a 2 px ring measures about 1.2 px at the 85 percent scale, because the browser rounds it to whole screen pixels. That is not a bug.
+- 2026-12-28: `layout()` in `engine.js` must switch the `phone` class on or off before it reads the height, because the phone layout moves the bar and dock. A `ResizeObserver` on the viewport lays out again when the space changes without the browser window changing, such as while the bar slides. To test a rotation, compare every window with a page freshly opened at that size, not with fixed numbers.
+- 2026-12-28: a floating window's `c.float.x`, `y`, `w`, and `h` are worked out afresh at each layout, so writing to them does nothing. What the visitor chose goes in `c.float.set`; everything else comes from `spec.float`, which can be a function when it depends on the screen (Guide, Appearance, the picture viewer).
+- 2026-12-28: anything on phones that must keep clear of the rail uses `--rail-w` in CSS or `railRoom()` (`site/data.js`) in scripts, never a fixed 64 px: the rail is 114 px wide on screens up to 420 px tall.
+- 2026-12-28: a swipe or drag moves the strip by hand through `slide()`, and `letGo()` must be followed by `update()`, or the window stays off-centre.
 
 ## Open items worth knowing
 

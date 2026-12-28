@@ -53,4 +53,4 @@ beyond:
     opens: prints
 ---
 
-Production liaison, team delegation, and project budgets, from a year as development consultant at Criswell. Aerospace background from NTU and TU Munich: boundary layers, CFD, and propulsion, which is why I simulate before I cut.
+Production liaison, team delegation, and project budgets, from a year as development consultant at Criswell. Aerospace background from NTU and TU Munich: boundary layers, CFD, and propulsion.

@@ -736,7 +736,7 @@ function Niri(opts) {
     strip.style.transform = `translateX(${-W().cam + dx}px)`;
   };
   /* a touch that starts on a floating window or a slider belongs to it, so it never swipes the desk */
-  let tx = 0, ty = 0, tid = null, lock = null;
+  let tx = 0, ty = 0, tz = 1, tid = null, lock = null;
   /* only the finger that started counts, until it lifts; a second one changes nothing */
   const finger = (list) => [...list].find((t) => t.identifier === tid);
   vp.addEventListener("touchstart", (e) => {
@@ -744,14 +744,15 @@ function Niri(opts) {
     if (kc || S.overview || (tid !== null && finger(e.touches) && !finger(e.changedTouches))) return;
     /* the last swipe never ended, because the page dropped what the finger was on */
     if (strip) { letGo(); update(); }
-    const t = e.changedTouches[0]; tid = t.identifier; tx = t.clientX; ty = t.clientY; lock = t.target.closest(".float-layer, input[type=range]") ? "off" : null;
+    const t = e.changedTouches[0]; tid = t.identifier; tx = t.clientX; ty = t.clientY; tz = zoom(); lock = t.target.closest(".float-layer, input[type=range]") ? "off" : null;
   }, { passive: true });
   vp.addEventListener("touchmove", (e) => {
     const t = finger(e.touches);
     if (S.overview || !t) return;
     const dx = t.clientX - tx, dy = t.clientY - ty;
     if (!lock && Math.abs(dx) + Math.abs(dy) > 10) lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
-    if (lock === "x") slide(dx);
+    /* the finger moves in screen pixels, the strip in the desk's own */
+    if (lock === "x") slide(dx / tz);
   }, { passive: true });
   vp.addEventListener("touchend", (e) => {
     const t = finger(e.changedTouches);

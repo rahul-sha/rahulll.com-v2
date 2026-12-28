@@ -6,7 +6,7 @@ const stageOrder = Object.keys(CATS);
 /* About: three lines, a photo, and a "Currently" line */
 function renderAbout2(b, api) {
   b.innerHTML = `<div class="about">
-    <img class="about-me" src="${IMG.ME}" alt="Portrait of ${esc(ME.name)}" fetchpriority="high">
+    <img class="about-me" src="${IMG.ME}"${dims(IMG.ME)} alt="Portrait of ${esc(ME.name)}" fetchpriority="high">
     <p class="kicker">${esc(ME.role)}, ${esc(ME.place)}</p>
     <h1 class="about-h">${esc(ABOUT.headline)}</h1>
     <p class="lede">${ME.line}</p>
@@ -40,7 +40,7 @@ function renderSkills(b, api) {
 /* Projects: flagships first, then everything by stage */
 function renderProjects2(b, api) {
   const chips = `<button type="button" class="chip on" data-c="all">Everything</button>` + stageOrder.map((k) => `<button type="button" class="chip" data-c="${k}" style="${hueStyle(CATS[k].hue)}">${CATS[k].label}</button>`).join("");
-  const tile = (p, cls = "") => `<li class="${cls}"><button type="button" class="p-tile" data-id="${p.id}" style="${hueStyle(CATS[p.cat].hue)}"><img src="${p.thumb || p.img}" alt="" loading="lazy" decoding="async"><span class="p-cat">${CATS[p.cat].label}</span><span class="p-t">${esc(p.title)}</span></button></li>`;
+  const tile = (p, cls = "") => `<li class="${cls}"><button type="button" class="p-tile" data-id="${p.id}" style="${hueStyle(CATS[p.cat].hue)}"><img src="${p.thumb || p.img}"${dims(p.thumb || p.img)} alt="" loading="lazy" decoding="async"><span class="p-cat">${CATS[p.cat].label}</span><span class="p-t">${esc(p.title)}</span></button></li>`;
   b.innerHTML = `<div class="projects"><p class="kicker">Engineering</p><h2>Things I have designed, simulated, made, and tested</h2>
     <div class="chips">${chips}</div>
     <h3 class="p-h">Start here</h3>
@@ -63,7 +63,7 @@ function renderProjects2(b, api) {
 /* a media slot: the file when the content folder has it, a labelled placeholder until then */
 function mediaSlot(m) {
   /* a filled slot shows the picture or clip; clips play like GIFs, silent and on a loop, unless the visitor prefers less motion; a click on a picture opens it in a floating viewer window */
-  if (m.file) return `<li class="pm-${m.kind} has-file">${m.kind === "video" ? `<video data-src="${m.file}" muted loop playsinline preload="none"${matchMedia("(prefers-reduced-motion: reduce)").matches ? " controls" : ""} aria-label="${esc(m.label)}"></video>` : `<button type="button" class="pm-open" data-view="${m.file}"${m.size ? ` data-w="${m.size[0]}" data-h="${m.size[1]}"` : ""} title="Open in a viewer window"><img src="${m.thumb || m.file}" alt="${esc(m.label)}"${m.size ? ` width="${m.size[0]}" height="${m.size[1]}"` : ""} loading="lazy" decoding="async"></button>`}<span class="pm-cap">${esc(m.label)}</span></li>`;
+  if (m.file) return `<li class="pm-${m.kind} has-file">${m.kind === "video" ? `<video data-src="${m.file}" muted loop playsinline preload="none"${matchMedia("(prefers-reduced-motion: reduce)").matches ? " controls" : ""} aria-label="${esc(m.label)}"></video>` : `<button type="button" class="pm-open" data-view="${m.file}"${SIZES[m.file] ? ` data-w="${SIZES[m.file][0]}" data-h="${SIZES[m.file][1]}"` : ""} title="Open in a viewer window"><img src="${m.thumb || m.file}" alt="${esc(m.label)}"${dims(m.thumb || m.file)} loading="lazy" decoding="async"></button>`}<span class="pm-cap">${esc(m.label)}</span></li>`;
   return `<li class="pm-${m.kind}"><span class="pm-ic">${m.kind === "video" ? ICON.play : ICON.max}</span><span>${esc(m.label)}</span><small>[${m.kind === "video" ? "video" : "image"} to come]</small></li>`;
 }
 /* the viewer: a floating window in the site's own chrome, sized to the picture and centred, with the caption and a full-size link underneath */
@@ -90,7 +90,7 @@ function openViewer(api, t, accent) {
   /* the title bar and the caption have other heights on a phone, so trim the window to the picture plus their real height each time it is laid out */
   const onLayout = (c) => { const v = c.el.querySelector(".tb").offsetHeight + c.el.querySelector("figcaption").offsetHeight; if (v !== extra) { extra = v; api.update(); } };
   api.open({ key: "view-" + file, title: label, icon: ICON.image, accent, kind: "viewer", floating: true, float, onLayout,
-    render: (b) => { b.innerHTML = `<figure class="viewer"><img src="${file}" alt="${esc(label)}" decoding="async"><figcaption><span>${esc(label)}</span><a href="${file}" target="_blank" rel="noopener">${ICON.ext} Full size</a></figcaption></figure>`; } });
+    render: (b) => { b.innerHTML = `<figure class="viewer"><img src="${file}"${dims(file)} alt="${esc(label)}" decoding="async"><figcaption><span>${esc(label)}</span><a href="${file}" target="_blank" rel="noopener">${ICON.ext} Full size</a></figcaption></figure>`; } });
 }
 const viewClick = (api, accent) => (e) => { const t = e.target.closest("[data-view]"); if (t) openViewer(api, t, accent); };
 function renderProject2(b, api, p) {
@@ -98,7 +98,7 @@ function renderProject2(b, api, p) {
   const c = CATS[p.cat], related = PROJECTS.filter((x) => x.cat === p.cat && x.id !== p.id).slice(0, 2);
   const skills = p.tools && p.tools.length ? p.tools : SKILLS[p.cat].tools.slice(0, 3);
   const facts = [["Year", p.year], ["Role", p.role], ["Team", p.team], ["Tools", skills.join(", ")]].filter(([, v]) => v);
-  b.innerHTML = `<div class="project" style="${hueStyle(c.hue)}"><figure><img src="${p.img}" alt="${esc(p.title)}"${p.size ? ` width="${p.size[0]}" height="${p.size[1]}"` : ""} loading="lazy" decoding="async">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>
+  b.innerHTML = `<div class="project" style="${hueStyle(c.hue)}"><figure><img src="${p.img}" alt="${esc(p.title)}"${dims(p.img)} loading="lazy" decoding="async">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>
     <p class="kicker" style="color:var(--accent-ink)">${c.verb}${FLAGSHIPS.includes(p.id) ? " · Flagship" : ""}</p><h2>${esc(p.title)}</h2>${p.outcome ? `<p class="lede">${esc(p.outcome)}</p>` : ""}
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     ${p.sum ? `<h3>The problem</h3>${p.sum}` : ""}
@@ -130,6 +130,8 @@ function renderResume2(b, api) {
 }
 
 /* Off the clock */
+/* the copies of a dashboard screenshot the browser may pick from, each with its width */
+const homeSet = (d) => [d.thumb, d.mid, d.img].filter((f) => SIZES[f]).map((f) => `${f} ${SIZES[f][0]}w`).join(", ");
 /* the Home Assistant dashboards as screenshots; the tabs are styled like Home Assistant tiles */
 function renderSmartHome(b) {
   const ready = HOME.filter((d) => d.img);
@@ -137,15 +139,17 @@ function renderSmartHome(b) {
     <div class="ha-tabs" role="tablist" aria-label="Dashboards">${HOME.map((d, i) => d.img
       ? `<button type="button" class="ha-tab${d === ready[0] ? " on" : ""}" role="tab" aria-selected="${d === ready[0]}" aria-controls="ha-shot" data-i="${i}"><b>${esc(d.name)}</b><span>${esc(d.line)}</span></button>`
       : `<button type="button" class="ha-tab soon" role="tab" aria-selected="false" disabled aria-disabled="true"><b>${esc(d.name)}</b><span>${esc(d.line || "Coming soon")}</span></button>`).join("")}</div>
-    ${ready.length ? `<div id="ha-shot" role="tabpanel"><a class="ha-shot" href="${ready[0].full}" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="${ready[0].img}" alt="${esc(ready[0].alt)}" decoding="async"><span class="ha-zoom">${ICON.ext} Full size</span></a></div>` : `<p class="ha-shot ha-empty">[Dashboard screenshots to come]</p>`}
+    ${ready.length ? `<div id="ha-shot" role="tabpanel"><a class="ha-shot" href="${ready[0].full}" target="_blank" rel="noopener" title="Open full size in a new tab"><img sizes="(max-width: 700px) calc(100vw - 52px), 50vw" srcset="${homeSet(ready[0])}" src="${ready[0].img}"${dims(ready[0].img)} alt="${esc(ready[0].alt)}" loading="lazy" decoding="async"><span class="ha-zoom">${ICON.ext} Full size</span></a></div>` : `<p class="ha-shot ha-empty">[Dashboard screenshots to come]</p>`}
     ${HOME_NOTE ? `<p class="hint">${HOME_NOTE}</p>` : ""}</div>`;
   const shot = b.querySelector("a.ha-shot");
   b.querySelector(".ha-tabs").addEventListener("click", (e) => {
     const t = e.target.closest(".ha-tab:not(.soon)"); if (!t || !shot) return;
     const d = HOME[+t.dataset.i];
     b.querySelectorAll(".ha-tab").forEach((x) => { const on = x === t; x.classList.toggle("on", on); if (!x.disabled) x.setAttribute("aria-selected", on); });
-    shot.href = d.full; const img = shot.querySelector("img"); img.src = d.img; img.alt = d.alt;
+    shot.href = d.full; const img = shot.querySelector("img"); img.srcset = homeSet(d); img.src = d.img; img.alt = d.alt;
   });
+  /* `sizes` tells the browser how wide the picture is shown. The first value is a good guess; after that follow the window, so a wider or fullscreen one gets a sharper copy */
+  if (shot && window.ResizeObserver) new ResizeObserver(([e]) => { if (e.contentRect.width) shot.querySelector("img").sizes = Math.ceil(e.contentRect.width) + "px"; }).observe(shot);
 }
 function renderHomelab(b) {
   b.innerHTML = `<div class="lab2"><p class="kicker">Homelab</p><h2>${esc(LAB_PAGE.heading)}</h2>
@@ -156,7 +160,7 @@ function renderHomelab(b) {
 function renderPrints(b, api) {
   b.innerHTML = `<div class="prints"><p class="kicker">3D prints</p><h2>Printed at home on a ${esc(PRINTER)}</h2>
     ${/^https:\/\//.test(PRINTS_PAGE.makerworld) ? `<p class="gm-steam"><a class="btn" href="${esc(PRINTS_PAGE.makerworld)}" target="_blank" rel="noopener">${ICON.ext} My MakerWorld profile</a></p>` : ""}
-    <ul class="pr-grid">${PRINTS.map((p) => `<li style="${hueStyle(p.hue)}"><button type="button" class="pr-card" data-print="${p.id}"><span class="pr-img">${p.img ? `<img src="${p.thumb || p.img}" alt="" loading="lazy" decoding="async">` : "<span>[photo]</span>"}</span><b>${esc(p.title)}</b><span class="pr-m">${esc([p.printer, p.material].filter(Boolean).join(" · "))}</span>${p.why ? `<span class="pr-w">${p.why}</span>` : ""}<span class="pr-more">Open ${ICON.fwd}</span></button>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">On MakerWorld ${ICON.ext}</a>` : p.private ? `<span class="pr-p">Private design</span>` : ""}</li>`).join("")}</ul>
+    <ul class="pr-grid">${PRINTS.map((p) => `<li style="${hueStyle(p.hue)}"><button type="button" class="pr-card" data-print="${p.id}"><span class="pr-img">${p.img ? `<img src="${p.thumb || p.img}"${dims(p.thumb || p.img)} alt="" loading="lazy" decoding="async">` : "<span>[photo]</span>"}</span><b>${esc(p.title)}</b><span class="pr-m">${esc([p.printer, p.material].filter(Boolean).join(" · "))}</span>${p.why ? `<span class="pr-w">${p.why}</span>` : ""}<span class="pr-more">Open ${ICON.fwd}</span></button>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">On MakerWorld ${ICON.ext}</a>` : p.private ? `<span class="pr-p">Private design</span>` : ""}</li>`).join("")}</ul>
     ${PRINTS_NOTE ? `<p class="hint">${PRINTS_NOTE}</p>` : ""}</div>`;
   b.addEventListener("click", (e) => { const t = e.target.closest("[data-print]"); if (t) api.open(printSpec(PRINTS.find((p) => p.id === t.dataset.print))); });
 }
@@ -165,7 +169,7 @@ function renderPrint(b, api, p) {
   /* a fact still to come in content/prints/<id>/index.md prints nothing, the same as in a project window */
   const others = PRINTS.filter((x) => x.id !== p.id).slice(0, 3), t = p.settings;
   const facts = [["Printer", p.printer], ["Material", p.material], ["Layer", t.layer], ["Infill", t.infill], ["Supports", t.supports], ["Print time", t.time]].filter(([, v]) => v);
-  b.innerHTML = `<div class="project print" style="${hueStyle(p.hue)}"><figure>${p.img ? `<img src="${p.img}" alt="${esc(p.title)}"${p.size ? ` width="${p.size[0]}" height="${p.size[1]}"` : ""} loading="lazy" decoding="async">` : `<span class="pr-img"><span>[render]</span></span>`}<figcaption>${p.img ? esc(p.caption || (PRINTS_PAGE.cad ? "Render from " + PRINTS_PAGE.cad : "Render")) : "[Render to come]"}</figcaption></figure>
+  b.innerHTML = `<div class="project print" style="${hueStyle(p.hue)}"><figure>${p.img ? `<img src="${p.img}" alt="${esc(p.title)}"${dims(p.img)} loading="lazy" decoding="async">` : `<span class="pr-img"><span>[render]</span></span>`}<figcaption>${p.img ? esc(p.caption || (PRINTS_PAGE.cad ? "Render from " + PRINTS_PAGE.cad : "Render")) : "[Render to come]"}</figcaption></figure>
     <p class="kicker" style="color:var(--accent-ink)">3D print${p.private ? " · Private design" : " · On MakerWorld"}</p><h2>${esc(p.title)}</h2>${p.why ? `<p class="lede">${p.why}</p>` : ""}
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     ${p.story ? `<h3>Why it exists</h3>${p.story}` : ""}

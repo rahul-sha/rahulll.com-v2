@@ -642,6 +642,112 @@ test("a live site loads only after a click, and in a sandbox", async (t) => {
   clean(problems);
 });
 
+/* ---------- speed, colours, and the dock: mistakes fixed in version 1.2.11 ---------- */
+test("the music timer runs only while music plays", async (t) => {
+  /* counts the half-second timers that are going */
+  const count = (ctx) => ctx.addInitScript(() => {
+    const on = window.halfSeconds = new Set(), start = window.setInterval, end = window.clearInterval;
+    window.setInterval = (f, ms, ...a) => { const id = start(f, ms, ...a); if (ms === 500) on.add(id); return id; };
+    window.clearInterval = (id) => { on.delete(id); end(id); };
+  });
+  const { page, problems } = await desk(t, { still: true, saved: QUICK, prepare: count });
+  const going = () => page.evaluate(() => halfSeconds.size);
+  assert.equal(await going(), 0, "nothing plays yet");
+  /* a made-up time: the first track's own stays at 0:00 until another is picked, a separate mistake on the tracker */
+  await page.evaluate(() => { toggleMusic(true); player.pos = () => 30; });
+  await page.keyboard.press("m");
+  assert.equal(await going(), 1);
+  await page.waitForFunction(() => parseFloat(document.querySelector(".mu-prog i").style.width) > 0);
+  await page.keyboard.press("m");
+  assert.equal(await going(), 0, "paused");
+  clean(problems);
+});
+
+test("every picture made by the build names its size, and a small window gets a small one", async (t) => {
+  const { page, problems } = await desk(t, { width: 390, height: 844, still: true, saved: QUICK });
+  await page.evaluate(() => { wm.open("home"); PROJECTS.forEach((p) => wm.open(projSpec(p))); PRINTS.forEach((p) => wm.open(printSpec(p))); SITES.forEach((s) => wm.open(siteSpec(s))); });
+  const pictures = await page.evaluate(() => [...document.querySelectorAll('img[src^="site/img/"]')].map((i) => [i.getAttribute("src"), !!(i.getAttribute("width") && i.getAttribute("height"))]));
+  assert.ok(pictures.length > 20, "the pictures were found");
+  assert.deepEqual(pictures.filter(([, sized]) => !sized).map(([src]) => src), []);
+  await page.evaluate(() => wm.open("home"));
+  const shot = page.locator('.win[data-key="home"] img[srcset]').first();
+  await shot.waitFor();
+  await page.waitForFunction(() => document.querySelector('.win[data-key="home"] img[srcset]').currentSrc);
+  assert.match(await shot.evaluate((i) => i.currentSrc), /-(sm|md)\./, "not the full-size one");
+  clean(problems);
+});
+
+test("the browser bar and the wash behind the launcher follow the theme", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: { ...QUICK, mode: "dark" } });
+  /* the page colour, the browser bar, and the wash, all as red, green, and blue */
+  const colours = () => page.evaluate(() => {
+    const rgb = (c) => { const x = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true }); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const wash = getComputedStyle(document.querySelector(".launcher")).backgroundColor.replace(/ \/ [\d.]+\)|, [\d.]+\)$/, ")").replace("rgba", "rgb");
+    return { page: rgb(getComputedStyle(document.body).backgroundColor), bar: rgb(document.querySelector('meta[name="theme-color"]').content), wash: rgb(wash) };
+  });
+  const seen = [];
+  for (const patch of [{}, { mode: "light" }, { scheme: "noctalia" }]) {
+    await page.evaluate((p) => set(p), patch); await settled(page);
+    const c = await colours(); seen.push(String(c.page));
+    assert.deepEqual(c.bar, c.page, "browser bar"); assert.deepEqual(c.wash, c.page, "wash");
+  }
+  assert.equal(new Set(seen).size, 3, "three different themes were tried");
+  clean(problems);
+});
+
+test("Tab never leaves a dock button cut off, and reduced motion stops the dock gliding", async (t) => {
+  const { page, problems } = await desk(t, { width: 1024, height: 768, still: true, saved: { ...QUICK, dockWs: "all" } });
+  await page.evaluate(() => { PROJECTS.forEach((p) => wm.open(projSpec(p), { ws: 1 })); PRINTS.forEach((p) => wm.open(printSpec(p), { ws: 2 })); });
+  await settled(page);
+  const dock = page.locator(".dock");
+  assert.ok(await dock.evaluate((d) => d.scrollWidth > d.clientWidth + 100), "the dock overflows, or this proves nothing");
+  const cut = [], buttons = await page.locator(".dock button:not(:disabled)").count();
+  await page.locator(".dock button:not(:disabled)").first().focus();
+  for (let i = 1; i < buttons; i++) {
+    await page.keyboard.press("Tab");
+    const over = await page.evaluate(async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const b = document.activeElement.getBoundingClientRect(), d = document.querySelector(".dock").getBoundingClientRect();
+      return Math.round(Math.max(d.left - b.left, b.right - d.right));
+    });
+    if (over > 0) cut.push(`button ${i + 1} by ${over} px`);
+  }
+  assert.deepEqual(cut, []);
+  assert.equal(await dock.evaluate((d) => getComputedStyle(d).scrollBehavior), "auto");
+  clean(problems);
+});
+
+test("a swiped window keeps up with the finger at every interface scale", async (t) => {
+  for (const scale of [75, 85]) {
+    const { page, problems, ctx } = await desk(t, { width: 1024, height: 768, touch: true, saved: { ...QUICK, scale, blur: 0, anim: false } });
+    const touch = await fingers(page, ctx);
+    const left = () => page.evaluate(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return document.querySelector(".ws.current .win").getBoundingClientRect().left; });
+    const start = await left();
+    await touch("touchStart", [200, 150]);
+    for (let i = 1; i <= 5; i++) await touch("touchMove", [200 + 20 * i, 150]);
+    const moved = (await left()) - start;
+    await touch("touchEnd");
+    assert.ok(Math.abs(moved - 100) < 3, `scale ${scale}: the finger moved 100 px, the window ${Math.round(moved)}`);
+    clean(problems);
+  }
+});
+
+test("resting the mouse just above a hidden dock raises it, and a click there still lands on the window", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: { ...QUICK, dock: "autohide" } });
+  const up = () => page.evaluate(() => innerHeight - document.querySelector(".dock").getBoundingClientRect().top > 40);
+  await page.mouse.move(720, 500);
+  assert.equal(await up(), false);
+  await page.mouse.move(720, 872); await page.waitForTimeout(100);
+  assert.equal(await up(), false, "passing over is not enough");
+  assert.ok(await page.evaluate(() => !document.elementFromPoint(720, 872).closest(".dock")), "nothing covers the window there");
+  await page.waitForFunction(() => document.querySelector(".dock").classList.contains("peek"));
+  await settled(page);
+  assert.equal(await up(), true);
+  await page.mouse.move(720, 500); await settled(page);
+  assert.equal(await up(), false, "it hides again");
+  clean(problems);
+});
+
 test("every script and stylesheet carries a stamp of its own contents", () => {
   const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
   const files = [...html.matchAll(/(?:src|href)="(site\/[^"?]+\.(?:js|css))(?:\?v=([^"]*))?"/g)];

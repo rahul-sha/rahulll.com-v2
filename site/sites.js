@@ -71,7 +71,7 @@ function renderSite(b, api, s) {
   const url = s.private ? "" : "https://" + s.host + "/";
   /* the picture shows first; the live site loads only when the visitor asks, so four windows do not cost four page loads */
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const media = s.video ? `<video class="br-shot" data-src="${s.video}" data-poster="${s.shot}" muted loop playsinline preload="metadata"${still ? "" : " autoplay"} aria-label="${esc(s.title)}, a short clip of the site"></video>` : `<img class="br-shot" data-src="${s.shot}" alt="${esc(s.title)}, the home page" decoding="async">`;
+  const media = s.video ? `<video class="br-shot" data-src="${s.video}" data-poster="${s.shot}" muted loop playsinline preload="metadata"${still ? "" : " autoplay"} aria-label="${esc(s.title)}, a short clip of the site"></video>` : `<img class="br-shot" data-src="${s.shot}"${dims(s.shot)} alt="${esc(s.title)}, the home page" decoding="async">`;
   const view = !s.shot
     ? `<div class="standin" tabindex="0">${standin(s)}</div>${canFrame(s) ? `<button type="button" class="br-go">${ICON.globe} Load ${esc(s.host)} here</button>` : ""}`
     : s.private ? `<div class="br-live is-static">${media}</div>`
@@ -118,7 +118,7 @@ function renderHub(b, api) {
   /* the blurb is HTML from the build, already escaped, so only its tags come out */
   const first = (h) => h.replace(/<[^>]+>/g, "").split(/(?<=\.)\s/)[0];
   const pill = (t) => `<span class="hb-pill">${esc(t)}</span>`;
-  const shot = (src) => (src ? `<img src="${src}" alt="" loading="lazy" decoding="async">` : "");
+  const shot = (src) => (src ? `<img src="${src}"${dims(src)} alt="" loading="lazy" decoding="async">` : "");
   const site = (s, cls = "") => `<button type="button" class="bt bph ${cls}" data-site="${s.id}" style="${hueStyle(s.accent)}">${shot(s.thumb)}${pill(s.tag)}<b class="t">${esc(s.title)}</b>${cls.includes("w2") ? `<span class="s2">${first(s.blurb)}</span>` : ""}</button>`;
   const nas = (DEVICES[0] || ["[NAS]"])[0], model = nas.split(" ").pop();
   const svc = LAB.filter((l) => !l[0].startsWith("["));
@@ -129,10 +129,10 @@ function renderHub(b, api) {
   const [s0, ...rest] = SITES, last = rest.length % 2 ? rest.pop() : null;
   const tiles = [
     s0 && site(s0, "w2 h2"),
-    `<button type="button" class="bt bph w2" data-app="home" style="${hueStyle(apps.home.accent)}">${shot(dash[0] && dash[0].img)}${pill("Smart home")}<b class="t">${esc(HOME_PAGE.heading)}</b><span class="s2">${dash.length} Home Assistant dashboards</span></button>`,
+    `<button type="button" class="bt bph w2" data-app="home" style="${hueStyle(apps.home.accent)}">${shot(dash[0] && dash[0].thumb)}${pill("Smart home")}<b class="t">${esc(HOME_PAGE.heading)}</b><span class="s2">${dash.length} Home Assistant dashboards</span></button>`,
     ...rest.map((s) => site(s)),
     `<button type="button" class="bt hl w2 h2" data-app="homelab" style="${hueStyle(apps.homelab.accent)}">${pill("Homelab")}<span class="nas" aria-hidden="true"><span class="bay"></span><span class="bay"></span><span class="nas-side"><i></i>${esc(model)}<br>2 bays</span></span><span class="nas-chips">${svc.map((l) => `<span><i></i>${esc(l[0])}</span>`).join("")}</span><b class="t">${esc(LAB_PAGE.heading)}</b><span class="s2">${esc(nas)} at home</span></button>`,
-    `<button type="button" class="bt hl w2 h2" data-app="prints" style="${hueStyle(apps.prints.accent)}">${pill("3D prints")}<span class="plate" aria-hidden="true" data-printer="${esc(printer)} · plate 1">${prints.slice(0, 4).map((p, i) => `<img src="${p.thumb || p.img}" alt="" loading="lazy" decoding="async" style="left:${pos[i][0]}%;top:${pos[i][1]}%;rotate:${pos[i][2]}deg">`).join("")}</span><b class="t">${PRINTS.length} things printed at home</b><span class="s2">${PRINTS_PAGE.cad ? `Designed in ${esc(PRINTS_PAGE.cad)}, printed` : "Printed"} on a ${esc(printer)}</span></button>`,
+    `<button type="button" class="bt hl w2 h2" data-app="prints" style="${hueStyle(apps.prints.accent)}">${pill("3D prints")}<span class="plate" aria-hidden="true" data-printer="${esc(printer)} · plate 1">${prints.slice(0, 4).map((p, i) => `<img src="${p.thumb || p.img}"${dims(p.thumb || p.img)} alt="" loading="lazy" decoding="async" style="left:${pos[i][0]}%;top:${pos[i][1]}%;rotate:${pos[i][2]}deg">`).join("")}</span><b class="t">${PRINTS.length} things printed at home</b><span class="s2">${PRINTS_PAGE.cad ? `Designed in ${esc(PRINTS_PAGE.cad)}, printed` : "Printed"} on a ${esc(printer)}</span></button>`,
     last && site(last, "w2"),
     `<button type="button" class="bt gm1 w2" data-app="gaming" style="${hueStyle(apps.gaming.accent)}">${pill("Gaming")}<b class="t">Controller in hand</b><span class="s2">${esc(GAMES.kit.slice(0, 2).join(" and "))}</span><span class="deck" aria-hidden="true"><span class="stick"></span><span class="scr">${GAMES.library ? `<small>On Steam</small>${esc(String(GAMES.library.games))} games` : `<small>Now playing</small>${esc(GAMES.now[0] || "[Game]")}`}</span><span class="stick"></span></span></button>`,
   ].filter(Boolean).join("");

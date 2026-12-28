@@ -76,11 +76,11 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--fg); -we
 .t-row input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; caret-color: var(--a1); border-radius: calc(var(--r, 8px) * .4); }
 .fetch { margin: 0; white-space: pre; overflow-x: auto; }
 .p-tile { display: grid; width: 100%; text-align: left; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; background: none; }
-.p-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.p-tile img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: inherit; cursor: pointer; }
 .ha-btn { width: 100%; height: 100%; font: inherit; color: inherit; cursor: pointer; text-align: left; }
-.r-tl, .r-tools, .lab, .steps, .p-grid, .ph-grid, .ha-grid { list-style: none; margin: 0; padding: 0; }
+.r-tl, .r-tools, .lab, .steps, .p-grid, .ha-grid { list-style: none; margin: 0; padding: 0; }
 .r-tl li { display: grid; gap: 2px; }
 .r-tools li { display: grid; grid-template-columns: minmax(0, 1fr) 40% 28px; gap: 10px; align-items: center; }
 .r-bar { height: 6px; overflow: hidden; }
@@ -90,7 +90,7 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--fg); -we
 :focus-visible { outline: 2px solid var(--ring, var(--a2)); outline-offset: 2px; }
 .win:focus-visible, .hk-box:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; scroll-behavior: auto !important; }
 }
 /* fullscreen: the window stays in its strip. While it is out, the viewport rises over the bar and the dock and no longer cuts off its edges, the workspaces rise over the floating windows, and the shade sits between the window and its neighbours */
 #desk.lifted > .viewport { z-index: 45; overflow: visible; touch-action: auto; }

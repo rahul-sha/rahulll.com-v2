@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>%NAME%, %ROLE%</title>
 <meta name="description" content="%NAME% takes ideas all the way to physical parts: CAD, simulation, 5-axis machining, and testing. A portfolio laid out as a desktop.">
-<meta name="theme-color" content="#070722">
+<!-- the default look's background; rice.js follows the look in use -->
+<meta name="theme-color" content="#232a2e">
 <!-- build/build.js fills in the words between percent signs: the site's address, and the name and role from content/about/index.md -->
 <link rel="canonical" href="%SITE%/">
 <meta property="og:type" content="website">
@@ -35,7 +36,7 @@
   --bg: #070722; --surf: #11112d; --surf2: #1a1a3d; --line: #262663; --fg: #f3edf7; --mute: #8b8fc4;
   --a1: #fff59b; --a2: #a9aefe; --a3: #9bfece; --a4: #ff8fa3;
   --a1-ink: #fff59b; --a2-ink: #a9aefe; --a3-ink: #9bfece; --a4-ink: #ff8fa3;
-  --on-a: #070722; --ring: #a9aefe; --glass: rgba(17, 17, 45, .78);
+  --on-a: #070722; --ring: #a9aefe;
   --ui: "Figtree", "Segoe UI", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
   --ease: cubic-bezier(.22, 1, .36, 1); --r: 18px; --dur: .45s;
   --blur: 14px; --win-op: 100%; --bar-op: 78%; --ring-w: 2px;
@@ -45,12 +46,12 @@
   --bg: #e9e6f7; --surf: #fbfaff; --surf2: #f0eefb; --line: #d6d2f0; --fg: #1b1a33; --mute: #5e5f8c;
   --a1: #ffe14d; --a2: #6f77f2; --a3: #2fd59a; --a4: #f2557a;
   --a1-ink: #7a6500; --a2-ink: #4048c9; --a3-ink: #0b7d55; --a4-ink: #b51f45;
-  --on-a: #1b1a33; --ring: #6f77f2; --glass: rgba(251, 250, 255, .8); color-scheme: light; } }
+  --on-a: #1b1a33; --ring: #6f77f2; color-scheme: light; } }
 :root[data-theme="light"] {
   --bg: #e9e6f7; --surf: #fbfaff; --surf2: #f0eefb; --line: #d6d2f0; --fg: #1b1a33; --mute: #5e5f8c;
   --a1: #ffe14d; --a2: #6f77f2; --a3: #2fd59a; --a4: #f2557a;
   --a1-ink: #7a6500; --a2-ink: #4048c9; --a3-ink: #0b7d55; --a4-ink: #b51f45;
-  --on-a: #1b1a33; --ring: #6f77f2; --glass: rgba(251, 250, 255, .8); color-scheme: light; }
+  --on-a: #1b1a33; --ring: #6f77f2; color-scheme: light; }
 body { font: 15px/1.55 var(--ui); background: var(--bg); }
 
 /* wallpaper: soft colour fields plus a volute spiral, drawn on a canvas */
@@ -173,11 +174,6 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 .steps { display: flex; flex-wrap: wrap; gap: 6px; counter-reset: s; }
 .steps li { counter-increment: s; padding: 5px 10px; border-radius: calc(var(--r) * .6); background: var(--surf2); font-size: 13px; font-weight: 600; }
 .steps li::before { content: counter(s) " "; color: var(--a1-ink); font-family: var(--mono); }
-.ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-.ph { aspect-ratio: 4 / 5; border-radius: calc(var(--r) * .8); display: flex; align-items: flex-end; padding: 10px; font-size: 12px; font-weight: 700; color: #0b0b22; }
-.ph-0 { background: linear-gradient(160deg, #fff59b, #ff9a6b); } .ph-1 { background: linear-gradient(160deg, #9bfece, #4c8cff); }
-.ph-2 { background: linear-gradient(160deg, #a9aefe, #ff8fa3); } .ph-3 { background: linear-gradient(160deg, #303080, #9bfece); color: #fff; }
-.ph-4 { background: linear-gradient(160deg, #ff8fa3, #fff59b); } .ph-5 { background: linear-gradient(160deg, #4c8cff, #a9aefe); }
 .ha-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .ha-tab { display: grid; gap: 4px; align-content: start; text-align: left; min-height: 72px; padding: 12px 14px; border: 0; border-radius: var(--r); background: color-mix(in srgb, var(--surf2) var(--win-op), transparent); color: var(--fg); font: inherit; cursor: pointer; transition: background .25s, color .25s, transform .2s; }
 .ha-tab b { font-size: 15px; font-weight: 800; }
@@ -206,7 +202,7 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 .t-line b { color: var(--a1-ink); }
 
 /* launcher, hotkeys, toasts, session menu */
-.launcher, .hotkeys, .session { background: rgba(7, 7, 34, .35); backdrop-filter: blur(3px); }
+.launcher, .hotkeys, .session { background: color-mix(in srgb, var(--bg) 45%, transparent); backdrop-filter: blur(3px); }
 .ln-box, .hk-box, .ss-box { background: var(--surf); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; box-shadow: 0 30px 70px -30px rgba(0,0,0,.7); }
 .ln-box input { padding: 12px 14px; border-radius: calc(var(--r) * .8); border: 0; background: var(--surf2); color: var(--fg); font-size: 16px; margin-bottom: 8px; }
 /* the ring sits inside the box, whose scrolling edge would cut it off outside */
@@ -409,8 +405,7 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 /* layout options */
 .bar-attached .bar { margin: 0; border-radius: 0; border-width: 0 0 1px; }
 .dock-hide .dock { position: absolute !important; left: 50%; bottom: 0; translate: -50% calc(100% - 8px); margin: 0 0 10px; z-index: 30 !important; }
-.dock-hide .dock:hover, .dock-hide .dock:focus-within { translate: -50% 0; }
-.dock-hide .dock::before { content: ""; position: absolute; left: 0; right: 0; top: -24px; height: 24px; }
+.dock-hide .dock:hover, .dock-hide .dock.peek, .dock-hide .dock:focus-within { translate: -50% 0; }
 .dock-hide .hello { bottom: 24px; }
 
 /* phones: the top bar becomes a rail floating on the right, just above the dock, within thumb reach; no clock. The guide leaves room for it (desk.js) */

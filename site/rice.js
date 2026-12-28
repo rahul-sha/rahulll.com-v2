@@ -129,6 +129,8 @@ function apply() {
   de.style.setProperty("--ease", MOTION[R.motion][2]);
   de.style.setProperty("--open-anim", OPENS[R.open][1]);
   de.style.colorScheme = mode();
+  /* the bar of a phone's browser */
+  document.querySelector('meta[name="theme-color"]').content = C.bg;
   wm.root.classList.toggle("bar-attached", R.bar === "attached");
   wm.root.classList.toggle("dock-hide", R.dock === "autohide");
   wm.root.classList.toggle("dock-labels", R.labels === "shown");

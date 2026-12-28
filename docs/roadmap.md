@@ -25,7 +25,7 @@ Ideas worth keeping, not yet agreed.
 - Question for Rahul: should light mode follow the visitor's system, or stay dark with Rahul's rice?
 
 ## Done recently
-- 2026-12-28: keyboard use: a skip link, Tab reaches only what is on screen, and pop-ups hold the keyboard while they are open.
+- 2026-12-28: keyboard use: a skip link, Tab reaches only what is on screen, and pop-ups hold the keyboard while they are open. The smoke test guards it.
 - 2026-12-28: a smoke test opens the built site in a real browser on every pull request, with small safety fixes from the tracker (first of seven pull requests to clear it).
 - 2026-12-25: Cartographer updated to 0.53.0, and npm now waits 7 days before taking a brand-new package release.
 - 2026-12-25: Hello and Resume facts: the email address and "Open to" line now show, and the internship line is reworded.

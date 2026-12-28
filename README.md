@@ -10,7 +10,7 @@ Design system: https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS
 
 - Three workspaces, Hello, Engineering, and Off the clock, that you scroll, drag, or key between like a tiling desktop.
 - Each project and 3D print is a window, drawn from a Markdown file in `content/`.
-- Off the clock opens on a hub of tiles, with a window for each of five things built with Claude. Each shows a picture first: aanchalll.com and The Aperture load live after a click, Grid Walk opens in a new tab, and Chop Shop and Cartographer are private, so they stay as pictures.
+- Off the clock opens on a hub of tiles, with a window for each of five things built with Claude. Each shows a picture first: aanchalll.com and The Aperture load live after a click (in a sandbox that limits what they can do), Grid Walk opens in a new tab, and Chop Shop and Cartographer are private, so they stay as pictures.
 - Appearance changes the whole look: presets, light and dark, wallpaper, corner radius, and interface scale.
 - The top bar shows live weather for the visitor's town, with no key and no location prompt.
 - The Resume window has a Projects list whose lines open the matching windows.
@@ -54,7 +54,7 @@ Design system: https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS
     <td align="center" valign="top"><sub>HTML<br>Hand-written CSS<br>Plain JavaScript<br>No framework<br>Self-hosted fonts</sub></td>
     <td align="center" valign="top"><sub>Markdown content<br>YAML headers<br>(marked, js-yaml)</sub></td>
     <td align="center" valign="top"><sub>Vercel<br>Static site + three functions</sub></td>
-    <td align="center" valign="top"><sub>GitHub Actions build check<br>sharp (WebP images)<br>PDFKit (resume PDF)<br>Sveltia CMS (editor)<br>Open-Meteo weather</sub></td>
+    <td align="center" valign="top"><sub>GitHub Actions build check<br>sharp (WebP images)<br>PDFKit (resume PDF)<br>Playwright (smoke test)<br>Sveltia CMS (editor)<br>Open-Meteo weather</sub></td>
   </tr>
 </table>
 
@@ -71,11 +71,12 @@ content/        Everything you edit. Markdown files with a short header, images 
 site/           The desk itself: engine (windows, workspaces, overview), shell, styles.
 build/build.js  Reads content/, resizes images to WebP, writes dist/.
 build/ignore-build.sh  Tells Vercel to skip preview builds that change only docs.
+build/smoke.js  Opens the built site in a real browser and fails if something is broken.
 build/check-version.js  Fails a pull request that changes what visitors see without raising the version (tests in version.test.js).
 api/weather.js  The visitor's town and weather, cached 15 minutes.
 api/auth.js, api/callback.js  Sign-in for the editor: they pass you to GitHub and back.
 admin/          The editor at /admin: its page and config.yml, which lists the forms and their fields.
-vercel.json     Security headers and build settings for Vercel.
+vercel.json     Security headers, how long browsers keep files, and build settings for Vercel.
 .npmrc          Makes npm wait 7 days before it installs a brand-new package release, for safety.
 docs/           The roadmap, design system, project notes, and T3 Code handoff.
 index.html      The page shell.
@@ -126,7 +127,9 @@ Then open the address `serve` prints. `npm run check` validates the content with
 
 - `npm test` (the same as `npm run check`) lists every missing required field and fails if any is missing. Optional fields, such as a project's year and result, can be empty without a warning. It also lists the bracketed notes still to be filled in, such as `[h m]`. Those do not fail the check: the build leaves them out, so visitors see a shorter page, never a bracket. GitHub Actions runs it, then the full build, on every pull request and on every push to `main`.
 - The site's version number is `"version"` in `package.json`, shown at the bottom of the About window with the date of the last commit. Raise it in every pull request that changes what visitors see: the last number for a fix (1.1.0 to 1.1.1), the middle for a feature (1.1.0 to 1.2.0), the first for a redesign (2.0.0). `npm run check:version` checks this; GitHub runs it on every pull request and fails it when `site/`, `content/`, `index.html`, or `favicon.svg` changed but the number did not go up. Saves from the editor go straight to `main`, so they never need a new number.
-- Those are the only automated checks: the content check, the version check, and the version check's own tests in `build/version.test.js`. There are no browser tests, so visual changes are checked by hand or with Playwright at 1440, 1024, 390 portrait, and 844 landscape, in light and dark, and with reduced motion.
+- `npm run smoke` builds the site and opens it in a real browser without a window (Chromium, driven by [Playwright](https://playwright.dev)). It tries four sizes (1440, 1024, 390 portrait, and 844 landscape) in light and dark, with motion on and reduced, and fails if the desk does not open, the browser reports an error, or something is wider than its space. It also checks a few things that broke before, such as `Q` closing the wrong window. GitHub runs it on every pull request and every push to `main`. Before the first run on a computer, get the browser with `npx playwright install --only-shell chromium`. It cannot tell whether the site looks good, so visual changes are still checked by eye.
+- `npm run check:version` also runs the small tests in `build/version.test.js` and `build/auth.test.js`.
+- Browsers keep scripts and stylesheets for a year. The build adds a stamp made from each file's contents to its address (`site/desk.js?v=1a2b3c4d5e`), so a changed file, including changed content, is always fetched fresh.
 - A save from the editor at `/admin` is a push to `main`, so the same check and build run on it.
 - Merging to `main` puts the change live within minutes. Each pull request gets its own preview link first.
 

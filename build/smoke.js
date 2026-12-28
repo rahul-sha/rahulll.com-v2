@@ -1,0 +1,237 @@
+/* Smoke test: opens the built site in a real browser (headless Chromium) and fails when something visitors would notice is broken.
+   Run `npm run smoke` (it builds first); GitHub runs it on every pull request. It needs the browser once: `npx playwright install --only-shell chromium`.
+   It serves dist/ with the headers from vercel.json, so the security policy is tested too, and it never lets a page reach the internet. */
+const { describe, test, before, after } = require("node:test"), assert = require("node:assert/strict");
+const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
+const { chromium } = require("playwright");
+
+const ROOT = path.resolve(__dirname, ".."), DIST = path.join(ROOT, "dist");
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".mp4": "video/mp4", ".webm": "video/webm", ".pdf": "application/pdf" };
+const RULES = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8")).headers;
+
+/* ---------- a small stand-in for Vercel ---------- */
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, "http://localhost"), name = decodeURIComponent(url.pathname);
+  for (const r of RULES) {
+    if (new RegExp(`^${r.source}$`).test(name) && (r.has || []).every((h) => h.type === "query" && url.searchParams.has(h.key))) r.headers.forEach((h) => res.setHeader(h.key, h.value));
+  }
+  /* what the real function answers when it cannot tell where the visitor is */
+  if (name === "/api/weather") return res.writeHead(204).end();
+  const file = path.join(DIST, name === "/" ? "index.html" : name);
+  if (!file.startsWith(DIST + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end("Not found");
+  res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+});
+let browser, home;
+before(async () => {
+  assert.ok(fs.existsSync(path.join(DIST, "index.html")), "dist/ is missing: run npm run build first");
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  home = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { if (browser) await browser.close(); server.closeAllConnections(); server.close(); });
+
+/* ---------- helpers ---------- */
+/* Opens the desk and waits until it is ready. `saved` is what Appearance keeps in the browser, such as { mode: "light" }.
+   Returns the page and its list of problems, which fills up as they happen. */
+async function desk(t, { width = 1440, height = 900, saved = {}, still = false, touch = false, prepare } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? "reduce" : "no-preference", hasTouch: touch });
+  t.after(() => ctx.close());
+  const page = await ctx.newPage(), problems = [];
+  page.setDefaultTimeout(15000);
+  page.on("console", (m) => m.type() === "error" && problems.push("console: " + m.text()));
+  page.on("pageerror", (e) => problems.push("page error: " + e.message));
+  page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()} for ${r.url()}`));
+  await ctx.route((u) => !u.href.startsWith(home), (r) => { problems.push("asked another site for " + r.request().url()); return r.abort(); });
+  await ctx.addInitScript((s) => { if (window === top) localStorage.setItem("rice-a", s); }, JSON.stringify(saved));
+  if (prepare) await prepare(ctx);
+  await page.goto(home);
+  await page.waitForFunction(() => {
+    const d = document.getElementById("desk");
+    return d.classList.contains("ready") && !["preboot", "booting", "boot-wait", "boot-zoom"].some((c) => d.classList.contains(c)) && d.querySelector(".ws.current .win.focused h1");
+  });
+  await settled(page);
+  return { page, problems, ctx };
+}
+/* waits until every animation that has an end is over, twice in a row, since one can start another */
+const settled = (page) => page.evaluate(async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  for (let calm = 0; calm < 2;) {
+    await frame(); await frame();
+    const going = document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(a.effect.getComputedTiming().endTime));
+    calm = going.length ? 0 : calm + 1;
+    await Promise.allSettled(going.map((a) => a.finished));
+  }
+});
+const press = async (page, ...keys) => { for (const k of keys) await page.keyboard.press(k); await settled(page); };
+const clean = (problems) => assert.deepEqual(problems, [], "the browser reported problems");
+/* a window by its id, and what a visitor could tell about it */
+const win = (page, key) => page.evaluate((k) => {
+  const all = [...document.querySelectorAll(`.win[data-key="${k}"]:not(.closing)`)], el = all[0], r = el && el.getBoundingClientRect();
+  return { count: all.length, floating: !!el && el.classList.contains("floating"), fullscreen: !!el && !!el.closest(".kiosk-layer"), seen: !!r && r.width > 100 && r.height > 100 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight };
+}, key);
+const dimmed = (page) => page.evaluate(() => { const c = getComputedStyle(document.querySelector(".kiosk-layer")); return c.pointerEvents !== "none" || !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor); });
+
+/* four pages at a time: most of each test is waiting for an animation */
+describe("the desk", { concurrency: 4 }, () => {
+/* ---------- how it looks: four sizes, light and dark ---------- */
+/* dark runs with the intro and motion on, light with reduced motion, so every size gets both */
+for (const [name, width, height] of [["desktop", 1440, 900], ["small laptop", 1024, 768], ["phone", 390, 844], ["phone on its side", 844, 390]]) {
+  for (const mode of ["dark", "light"]) {
+    test(`${name}, ${width} x ${height}, ${mode}: opens clean and fits`, async (t) => {
+      const { page, problems } = await desk(t, { width, height, saved: { mode }, still: mode === "light", touch: width === 390 || height === 390 });
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), mode);
+      for (const n of [1, 2, 3]) {
+        await press(page, String(n));
+        const { at, windows, wide } = await page.evaluate(() => {
+          const over = (el, what) => el.scrollWidth > el.clientWidth + 1 ? [`${what}: ${el.scrollWidth} in ${el.clientWidth}`] : [];
+          const bar = document.querySelector(".bar").getBoundingClientRect(), wins = [...document.querySelectorAll(".ws.current .win")];
+          return {
+            at: [...document.querySelectorAll(".ws")].findIndex((w) => w.classList.contains("current")) + 1, windows: wins.length,
+            wide: [...over(document.documentElement, "page"), ...(bar.left < -1 || bar.right > innerWidth + 1 ? ["top bar leaves the screen"] : []),
+              ...wins.flatMap((w) => over(w.querySelector(".wb"), "window " + w.dataset.key))],
+          };
+        });
+        assert.equal(at, n, "the number key goes to its workspace");
+        assert.ok(windows > 0, `workspace ${n} has windows`);
+        assert.deepEqual(wide, [], `workspace ${n} is wider than its space`);
+      }
+      clean(problems);
+    });
+  }
+}
+
+/* ---------- how it behaves: mistakes that reached visitors once (pull requests 47 to 49) ---------- */
+const QUICK = { intro: "off" };
+test("floating a fullscreen window keeps it, and undims the screen", async (t) => {
+  const { page, problems } = await desk(t, { saved: QUICK });
+  await press(page, "Shift+F");
+  assert.equal((await win(page, "about")).fullscreen, true, "Shift+F fills the screen");
+  assert.equal(await dimmed(page), true);
+  await press(page, "v");
+  assert.deepEqual(await win(page, "about"), { count: 1, floating: true, fullscreen: false, seen: true });
+  assert.equal(await dimmed(page), false);
+  clean(problems);
+});
+
+test("the screen never stays dimmed without a fullscreen window", async (t) => {
+  const { page, problems } = await desk(t, { saved: QUICK });
+  /* in, out, and in again before the way out has finished */
+  await press(page, "Shift+F", "Shift+F", "Shift+F");
+  assert.equal((await win(page, "about")).fullscreen, true, "the third press leaves it in fullscreen");
+  await press(page, "Escape");
+  assert.equal(await dimmed(page), false, "Esc undims");
+  /* moving it to the next workspace ends fullscreen */
+  await press(page, "Shift+F", "Shift+J");
+  assert.deepEqual(await win(page, "about"), { count: 1, floating: false, fullscreen: false, seen: true });
+  assert.equal(await dimmed(page), false, "moving it undims");
+  clean(problems);
+});
+
+test("Q closes the floating window in use, not the one behind it", async (t) => {
+  const { page, problems } = await desk(t, { saved: QUICK });
+  await press(page, "s");
+  assert.deepEqual(await win(page, "settings"), { count: 1, floating: true, fullscreen: false, seen: true });
+  await press(page, "q");
+  assert.equal((await win(page, "settings")).count, 0, "Appearance closes");
+  assert.equal((await win(page, "about")).count, 1, "About stays");
+  await press(page, "q");
+  assert.equal((await win(page, "about")).count, 0, "with nothing floating in use, Q closes the tiled window");
+  clean(problems);
+});
+
+test("dragging a slider by touch does not swipe the desk", async (t) => {
+  const { page, problems, ctx } = await desk(t, { width: 390, height: 844, touch: true, saved: QUICK });
+  const cdp = await ctx.newCDPSession(page);
+  const place = () => page.evaluate(() => [document.querySelector(".ws.current .win.focused").dataset.key, document.querySelector(".ws.current .strip").style.transform]);
+  /* real touch input: made-up pointer events skip the browser's own touch rules. Returns where the desk was part-way through */
+  const drag = async (x, y, dx) => {
+    const at = (type, i) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x + (dx * i) / 8, y }] });
+    await at("touchStart", 0);
+    for (let i = 1; i <= 8; i++) await at("touchMove", i);
+    const during = await place();
+    await at("touchEnd");
+    await settled(page);
+    return during;
+  };
+  /* right to left the second time, since the first drag leaves the slider at its far end */
+  const slide = async (what, right) => {
+    const slider = page.locator("#rice-radius");
+    await slider.scrollIntoViewIfNeeded(); await settled(page);
+    const box = await slider.boundingBox(), before = await place(), value = await slider.inputValue();
+    const during = await drag(right ? box.x + 10 : box.x + box.width - 10, box.y + box.height / 2, (box.width - 20) * (right ? 1 : -1));
+    assert.notEqual(await page.locator("#rice-radius").inputValue(), value, `${what}: the slider moves`);
+    assert.deepEqual([during, await place()], [before, before], `${what}: the desk stays put`);
+  };
+  /* the same finger on a window's text does swipe, so the checks below mean something */
+  const was = await place();
+  await drag(300, 300, -200);
+  assert.notDeepEqual(await place(), was, "a swipe on a window moves the desk");
+  await press(page, "s");
+  await slide("floating Appearance", true);
+  await press(page, "v");
+  assert.equal((await win(page, "settings")).floating, false);
+  await slide("tiled Appearance", false);
+  clean(problems);
+});
+
+/* ---------- what is inside: content, live sites, and file names ---------- */
+test("plain text from content shows as typed, and build-made HTML is not escaped twice", async (t) => {
+  /* every plain field gets a tag and an ampersand; every HTML field gets a ready-made one */
+  const ODD = ' <i class="leak">x</i> &amp; "y" & z', HTML = " <em class=\"kept\">Tom &amp; Jerry</em>";
+  const { page, problems } = await desk(t, { still: true, saved: QUICK, prepare: (ctx) => ctx.route(/\/site\/content\.js/, async (route) => {
+    const res = await route.fetch(), change = ([ODD, HTML]) => {
+      const odd = (o, ...keys) => keys.forEach((k) => { o[k] = Array.isArray(o[k]) ? o[k].map((v) => v + ODD) : (o[k] || "") + ODD; });
+      const html = (o, ...keys) => keys.forEach((k) => { o[k] = (o[k] || "") + HTML; });
+      odd(ME, "role", "place"); html(ME, "line", "voice"); odd(ABOUT, "headline", "employer", "open_to"); ME.links.forEach((l) => { l[0] += ODD; l[1] += '?a=1&amp;b="2'; });
+      PROJECTS.forEach((p) => { odd(p, "title", "outcome", "result", "year", "role", "team", "caption", "steps", "tools"); html(p, "sum"); p.media.forEach((m) => odd(m, "label")); });
+      PRINTS.forEach((p) => { odd(p, "title", "printer", "material", "caption", "notes"); html(p, "why", "story"); p.url = (p.url || "https://example.com/") + '?a=1&amp;b="2'; });
+      SITES.forEach((s) => { odd(s, "title", "tag", "stack", "stats"); s.blurb = "Tom &amp; Jerry <em class=\"kept\">here</em>. " + s.blurb; });
+      Object.values(SKILLS).forEach((s) => odd(s, "tools")); BEYOND.forEach((b) => odd(b, "0", "1"));
+      [JOBS, STUDY].forEach((l) => l.forEach((r) => odd(r, "0", "1", "2", "3"))); TOOLS.forEach((x) => odd(x, "0"));
+      odd(RESUME, "note"); RESUME.projects.forEach((p) => odd(p, "0", "1")); LAB.concat(DEVICES).forEach((x) => odd(x, "0", "1")); odd(LAB_PAGE, "heading"); odd(HOME_PAGE, "heading");
+      HOME.forEach((h) => odd(h, "name", "line", "alt")); odd(GAMES, "showcase", "now", "alltime", "kit");
+    };
+    await route.fulfill({ response: res, body: `${await res.text()}\n(${change})(${JSON.stringify([ODD, HTML])});` });
+  }) });
+  const seen = await page.evaluate(() => {
+    ["home", "homelab", "contact"].forEach((k) => wm.open(k));
+    PROJECTS.forEach((p) => wm.open(projSpec(p))); PRINTS.forEach((p) => wm.open(printSpec(p))); SITES.forEach((s) => wm.open(siteSpec(s)));
+    const wins = [...document.querySelectorAll(".win:not([data-key=guide])")], text = (re) => wins.filter((w) => re.test(w.textContent)).map((w) => w.dataset.key);
+    return {
+      keys: wins.map((w) => w.dataset.key), leaks: [...document.querySelectorAll(".leak")].map((i) => i.closest(".win, .dock")?.dataset.key + ": " + i.parentElement.className),
+      typed: text(/<i class="leak">x<\/i> &amp; "y" & z/), twice: text(/&lt;|&amp;amp;|Tom &amp;|class="kept"/), kept: document.querySelectorAll(".kept").length,
+      links: [...document.querySelectorAll('.about-links a, .pr-grid a, .print .r-dl a')].filter((a) => !a.getAttribute("href").endsWith('?a=1&amp;b="2')).map((a) => a.getAttribute("href")),
+    };
+  });
+  assert.deepEqual(seen.leaks, [], "tags typed into plain fields must show as text");
+  assert.deepEqual(seen.twice, [], "text escaped twice shows codes such as &amp;");
+  assert.deepEqual(seen.links, [], "link addresses keep every character");
+  assert.deepEqual(seen.keys.filter((k) => !seen.typed.includes(k)), [], "every window shows the odd text exactly as typed");
+  assert.ok(seen.kept > 10, "build-made HTML stays HTML");
+  clean(problems);
+});
+
+test("a live site loads only after a click, and in a sandbox", async (t) => {
+  const asked = [];
+  const { page, problems } = await desk(t, { still: true, saved: QUICK, prepare: (ctx) => ctx.route(/^https:\/\/(the-aperture\.app|aanchalll\.com)\//, (r) => { asked.push(r.request().url()); return r.fulfill({ contentType: "text/html", body: "<h1>Stand-in</h1>" }); }) });
+  await press(page, "3");
+  assert.deepEqual(asked, [], "nothing is asked of the site before the click");
+  await page.locator('.win[data-key="site-aperture"] button.br-live').click();
+  await page.frameLocator('.win[data-key="site-aperture"] iframe').getByText("Stand-in").waitFor();
+  const allowed = () => page.locator(".win.focused iframe").getAttribute("sandbox");
+  /* each site gets only what its frame_needs in content/sites/ asks for */
+  assert.equal(await allowed(), "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin");
+  await page.evaluate(() => wm.open("site-aanchal"));
+  await page.locator('.win[data-key="site-aanchal"] button.br-live').click();
+  assert.equal(await allowed(), "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads");
+  clean(problems);
+});
+
+test("every script and stylesheet carries a stamp of its own contents", () => {
+  const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+  const files = [...html.matchAll(/(?:src|href)="(site\/[^"?]+\.(?:js|css))(?:\?v=([^"]*))?"/g)];
+  assert.ok(files.length >= 11, "index.html still names its scripts and stylesheets");
+  for (const [, file, stamp] of files) assert.equal(stamp, crypto.createHash("sha256").update(fs.readFileSync(path.join(DIST, file))).digest("hex").slice(0, 10), file);
+});
+});

@@ -132,9 +132,10 @@ function sites() {
     if (!name.endsWith(".md")) continue;
     const file = path.join(CONTENT, "sites", name), where = rel(file), { fm, body } = readMd(file);
     need(fm, ["title", "host", "accent"], where); ACCENT(fm, where);
+    for (const n of [].concat(fm.frame_needs || [])) if (!["storage", "downloads"].includes(n)) fail(where, `frame_needs can hold storage and downloads (got "${n}")`);
     const id = path.basename(name, ".md"), shot = image("sites", id, fm.shot, where, { max: 1600, quality: 84 });
     if (!fm.private && fm.embed !== false && fm.host && !frameHosts().includes("https://" + fm.host)) fail(where, `add https://${fm.host} (and its www. address if it redirects there) to frame-src in vercel.json, or set embed: false`);
-    out.push({ id, shot, thumb: shot ? thumb(shot) : "", video: image("sites", id, fm.video, where), title: fm.title, short: fm.short || "", host: fm.host, tag: fm.tag || "", accent: fm.accent || "a1", blurb: inline(body), stats: fm.stats || "", stack: fm.stack || "", private: !!fm.private, embed: fm.embed !== false, under: fm.under || "", width: { "1/3": 0, "1/2": 1, "2/3": 2 }[fm.width] ?? 2, order: fm.order || 99 });
+    out.push({ id, shot, thumb: shot ? thumb(shot) : "", video: image("sites", id, fm.video, where), title: fm.title, short: fm.short || "", host: fm.host, tag: fm.tag || "", accent: fm.accent || "a1", blurb: inline(body), stats: fm.stats || "", stack: fm.stack || "", private: !!fm.private, embed: fm.embed !== false, needs: [].concat(fm.frame_needs || []), under: fm.under || "", width: { "1/3": 0, "1/2": 1, "2/3": 2 }[fm.width] ?? 2, order: fm.order || 99 });
   }
   return out.sort((a, b) => a.order - b.order);
 }
@@ -252,8 +253,11 @@ async function main() {
   for (const f of fs.readdirSync(path.join(ROOT, "site"))) fs.copyFileSync(path.join(ROOT, "site", f), path.join(DIST, "site", f));
   /* the address for link previews and search engines: Vercel's production domain when it builds there, rahulll.com otherwise */
   const x = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  /* each script and stylesheet is asked for by its contents (site/desk.js?v=<stamp>), so browsers can keep it for a year and still get a new one the moment it changes.
+     It comes from the file and not from the version, since a save from /admin changes content.js without raising the version */
+  const stamp = (f) => require("crypto").createHash("sha256").update(fs.readFileSync(path.join(DIST, f))).digest("hex").slice(0, 10);
   const SITE = "https://" + (process.env.SITE_HOST || process.env.VERCEL_PROJECT_PRODUCTION_URL || "rahulll.com");
-  fs.writeFileSync(path.join(DIST, "index.html"), fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replaceAll("%SITE%", SITE).replaceAll("%PORTRAIT%", ABOUT.image).replaceAll("%NAME%", x(ME.name)).replaceAll("%ROLE%", x(ME.role)));
+  fs.writeFileSync(path.join(DIST, "index.html"), fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replaceAll("%SITE%", SITE).replaceAll("%PORTRAIT%", ABOUT.image).replaceAll("%NAME%", x(ME.name)).replaceAll("%ROLE%", x(ME.role)).replace(/(src|href)="(site\/[^"?]+\.(?:js|css))"/g, (_, a, f) => `${a}="${f}?v=${stamp(f)}"`));
   fs.copyFileSync(path.join(ROOT, "favicon.svg"), path.join(DIST, "favicon.svg"));
   fs.writeFileSync(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>\n</urlset>\n`);
   const og = path.join(CONTENT, "about", "og.jpg");

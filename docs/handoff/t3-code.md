@@ -47,7 +47,7 @@ Written 25th Dec 2026. T3 Code (https://t3.codes) is a desktop, web, and phone a
 6. In T3 Code, add the `rahulll.com-v2` folder as a project.
 7. So Claude can check pages in a browser, install Playwright's browser once (inside the project folder):
    ```
-   npx playwright install chromium
+   npx playwright install --only-shell chromium
    ```
 8. Start a thread, paste the starter prompt below, and let Claude check the setup.
 

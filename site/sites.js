@@ -97,7 +97,8 @@ function renderSite(b, api, s) {
   const win = b.closest(".win");
   if (api.onChange && win) api.onChange(() => {
     if (!b.isConnected || !b.querySelector("iframe")) return;
-    if (win.classList.contains("focused") || win.classList.contains("float-top")) return;
+    /* a floating window can be the top one on a workspace that is out of sight */
+    if (win.classList.contains("focused") || (win.classList.contains("float-top") && !win.classList.contains("away"))) return;
     b.querySelector(".br-view").innerHTML = `${view}<div class="br-load"></div>`;
     bindGo();
     watchMedia(b);

@@ -18,7 +18,7 @@ function renderAbout2(b, api) {
   </div>`;
   b.querySelector(".stages").addEventListener("click", (e) => { const t = e.target.closest("[data-stage]"); if (t) openProjects(api, t.dataset.stage); });
 }
-function openProjects(api, stage) { api.open("projects"); const w = api.find("projects"); if (!w) return; const body = api.S.ws[w[0]].cols[w[1]].el.querySelector(".wb"); body.querySelector(`.chip[data-c="${stage}"]`)?.click(); }
+function openProjects(api, stage) { api.open("projects"); api.get("projects").el.querySelector(`.chip[data-c="${stage}"]`).click(); }
 
 /* Skills: evidence, grouped by stage, each chip names the projects that prove it */
 function renderSkills(b, api) {

@@ -65,22 +65,25 @@ function Niri(opts) {
     }
     return null;
   }
+  /* an open window by its id, floating or tiled, and whether the visitor can see it now */
+  const get = (key) => S.floats.find((c) => c.key === key) || S.ws.flatMap((w) => w.cols).find((c) => c.key === key);
+  const onScreen = (c) => !!c && !S.overview && !c.el.closest("[inert]");
   function open(x, o = {}) {
     const spec = specOf(x);
-    const fl = S.floats.find((c) => c.key === spec.key);
-    /* a floating window shows above the desk but below a fullscreen window, so end fullscreen first, as opening a tiled window does; `behind` is for one that opens by itself */
-    if ((fl || spec.floating || o.floating) && kc && !o.behind) fullscreen(false, true);
+    /* a window opens once: a floating one that has been tiled is shown where it is */
+    const fl = S.floats.find((c) => c.key === spec.key), hit = find(spec.key), floats = fl || (!hit && (spec.floating || o.floating));
+    /* a floating window shows below a fullscreen window and not at all in the overview, so end those first, as opening a tiled window does; `behind` is for one that opens by itself */
+    if (floats && !o.behind) { if (kc) fullscreen(false, true); if (S.overview) toggleOverview(false); }
     if (fl) { if (!fl.float.sticky) fl.float.ws = S.cur; front(fl); use(fl, o); update(); return fl; }
-    if (spec.floating || o.floating) return openFloat(spec, null, o);
+    if (floats) return openFloat(spec, null, o);
     hot = null;
-    const hit = find(spec.key);
     if (hit) { S.cur = hit[0]; S.ws[hit[0]].focus = hit[1]; if (S.overview) toggleOverview(false); return update(); }
     const wi = o.ws ?? S.cur;
     const ws = S.ws[wi];
     const col = makeCol(spec);
     const at = o.end || !ws.cols.length ? ws.cols.length : ws.focus + 1;
     ws.cols.splice(at, 0, col);
-    ws.strip.appendChild(col.el);
+    seat(ws);
     ws.focus = at;
     if (!o.silent) { S.cur = wi; if (S.overview) toggleOverview(false); }
     update();
@@ -130,7 +133,29 @@ function Niri(opts) {
     const ws = W(), i = ws.focus, j = i + d;
     if (j < 0 || j >= ws.cols.length) return bump(d);
     [ws.cols[i], ws.cols[j]] = [ws.cols[j], ws.cols[i]];
-    ws.focus = j; update();
+    ws.focus = j; seat(ws); update();
+  }
+  /* Tab and screen readers follow the order of the page, so keep a workspace's windows there in the order they stand on screen.
+     Moving a window in the page restarts a live site inside it and drops the keyboard, so the one that has either stays put and the others move around it. Only the window in use can hold a live site, so there is never a second one to protect */
+  function seat(ws) {
+    const { strip, cols } = ws, els = cols.map((c) => c.el);
+    /* new here: straight into place, in front of the next window that is already in the strip */
+    els.forEach((el, i) => { if (el.parentNode !== strip) strip.insertBefore(el, els.slice(i + 1).find((x) => x.parentNode === strip) || null); });
+    const has = (f) => els.findIndex(f), live = has((el) => el.querySelector("iframe")), keys = has((el) => el.contains(document.activeElement));
+    const stay = live >= 0 ? live : keys >= 0 ? keys : ws.focus, inOrder = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    for (let i = stay - 1; i >= 0; i--) if (!inOrder(els[i], els[i + 1])) shift(els[i], els[i + 1]);
+    for (let i = stay + 1; i < els.length; i++) if (!inOrder(els[i - 1], els[i])) shift(els[i], els[i - 1].nextSibling);
+  }
+  /* the browser forgets how far a moved window was scrolled and where its slide had got to, so put both back */
+  function shift(el, before) {
+    const at = getComputedStyle(el).transform, a = document.activeElement, had = el.contains(a);
+    const scrolled = [...el.querySelectorAll("*")].filter((x) => x.scrollTop || x.scrollLeft).map((x) => [x, x.scrollLeft, x.scrollTop]);
+    el.parentNode.insertBefore(el, before);
+    Object.assign(el.style, { transition: "none", transform: at });
+    scrolled.forEach(([x, left, top]) => x.scrollTo({ left, top, behavior: "instant" }));
+    if (had) a.focus({ preventScroll: true });
+    void el.offsetWidth;
+    el.style.transition = "";
   }
   function moveToWs(d) {
     const from = W(), c = F(), t = S.cur + d;
@@ -142,7 +167,7 @@ function Niri(opts) {
     const to = S.ws[t];
     to.cols.splice(to.cols.length ? to.focus + 1 : 0, 0, c);
     to.focus = to.cols.indexOf(c);
-    to.strip.appendChild(c.el);
+    seat(to);
     S.cur = t; update();
   }
   function cycleWidth() { const c = F() && lead(F()); if (!c) return; if (c.full) c.full = false; else c.w = (c.w + 1) % WIDTHS.length; update(); }
@@ -153,7 +178,7 @@ function Niri(opts) {
     if (c.float) return closeFloat(c);
     const ws = S.ws.find((w) => w.cols.includes(c)), i = ws.cols.indexOf(c);
     /* a window in fullscreen, or on its way back, goes at once: left to fade, it would sit there unseen and take clicks */
-    const was = c.kiosk;
+    const was = c === out;
     unfull(c);
     ws.cols.splice(i, 1);
     if (i < ws.focus) ws.focus--;
@@ -202,10 +227,7 @@ function Niri(opts) {
         c.x = x; c.px = px; c.y = y; c.ph = h;
         const wl = c.el.querySelector(".wl"), wt = lead.full ? "full" : WLABEL[lead.w] || "";
         if (wl.textContent !== wt) { wl.textContent = wt; wl.parentElement.setAttribute("aria-label", "Cycle width, now " + wt); }
-        if (c.kiosk) { if (!low) x += px + g; return; }
-        c.el.style.width = px + "px";
-        c.el.style.height = h + "px";
-        c.el.style.transform = `translate(${x}px, ${y}px)`;
+        if (c !== kc) put(c.el, x, y, px, h);
         c.el.classList.toggle("focused", wi === S.cur && ci === ws.focus);
         c.el.classList.toggle("active-in-ws", ci === ws.focus);
         if (!low) x += px + g;
@@ -239,55 +261,57 @@ function Niri(opts) {
       stack.style.transform = `translate(${S.W / 2 - (s * S.W) / 2}px, ${y}px) scale(${s})`;
     } else { stack.style.transform = `translateY(${-S.cur * st}px)`; S.ws.forEach((ws) => (ws.el.style.translate = "")); }
     root.classList.toggle("overview", S.overview);
-    /* the border around a fullscreen window is thinner on phones */
-    if (kc) place(kc.el, screenRect());
+    if (kc) {
+      /* the whole screen as the window's own strip sees it, with a border that is thinner on phones. The window's edge comes on top of its width and height, so leave it out of them */
+      const v = vp.getBoundingClientRect(), r = root.getBoundingClientRect(), z = zoom(), w = r.width / z, h = r.height / z;
+      const x = homeOf(kc).cam + (r.left - v.left) / z, y = (r.top - v.top) / z, b = S.phone ? 6 : opts.bezel ?? 12, edge = 2 * (b + parseFloat(getComputedStyle(kc.el).borderLeftWidth));
+      put(kc.el, x + b, y + b, w - edge, h - edge);
+      /* the shade reaches a screen further each way, as the strip may still be sliding into place */
+      put(KL, x - w, y - h, 3 * w, 3 * h);
+    }
   }
+  const put = (el, x, y, w, h) => Object.assign(el.style, { width: w + "px", height: h + "px", transform: `translate(${x}px, ${y}px)` });
+  const homeOf = (c) => S.ws.find((w) => w.cols.includes(c));
   /* only what is on screen can take the keyboard: `inert` leaves out the other workspaces, windows scrolled out of view, and everything behind a fullscreen window.
      The overview shows several workspaces as pictures to pick from, so there the windows stay clickable and only their contents are left out */
   function reach() {
     const off = (el, v) => { if (el && el.inert !== v) el.inert = v; };
-    off(vp, !!kc);
     root.querySelectorAll(":scope > .skip, :scope > .bar").forEach((el) => off(el, !!kc));
     /* the overview hides the dock too */
     off(root.querySelector(":scope > .dock"), !!kc || S.overview);
-    const inside = (c) => c.el.querySelectorAll(":scope > .wb, :scope > .tb > .tb-b").forEach((el) => off(el, S.overview && c !== kc));
+    const inside = (c) => c.el.querySelectorAll(":scope > .wb, :scope > .tb > .tb-b").forEach((el) => off(el, S.overview));
     S.ws.forEach((ws, i) => {
       off(ws.el, !S.overview && i !== S.cur);
       ws.cols.forEach((c) => {
         /* a neighbour showing more than a sliver counts as on screen */
         const shown = c.x < ws.cam + S.W - 4 && c.x + c.px > ws.cam + 4;
-        off(c.el, !S.overview && c !== kc && !shown);
+        off(c.el, kc ? c !== kc : !S.overview && !shown);
         inside(c);
       });
     });
-    S.floats.forEach((c) => { off(c.el, S.overview || (!c.float.sticky && c.float.ws !== S.cur)); inside(c); });
+    S.floats.forEach((c) => { off(c.el, !!kc || S.overview || (!c.float.sticky && c.float.ws !== S.cur)); inside(c); });
   }
 
-  /* ---------- fullscreen: the window leaves the strip and fills the screen, inside a bezel ---------- */
+  /* ---------- fullscreen: the window grows out of its strip to fill the screen, inside a bezel ---------- */
+  /* It never leaves its strip: moving it in the page would restart a live site and lose its place. Instead `lifted` raises the whole viewport over the bar and the dock and stops it cutting off its edges (engine.css), and the shade goes into the same strip, between this window and its neighbours */
   const KL = document.createElement("div");
   KL.className = "kiosk-layer";
-  root.appendChild(KL);
-  KL.addEventListener("click", (e) => { if (e.target === KL) fullscreen(false); });
-  let kc = null;
-  const dur = () => { const v = getComputedStyle(document.documentElement).getPropertyValue("--dur").trim() || ".45s"; return reduce() ? 0 : parseFloat(v) * (v.endsWith("ms") ? 1 : 1000); };
+  S.ws[0].strip.appendChild(KL);
+  KL.addEventListener("click", () => fullscreen(false));
+  /* `kc` is the window in fullscreen. `out` is that one too, and stays set while it shrinks back, until it lands */
+  let kc = null, out = null, turn = 0;
   /* CSS zoom on the root scales the whole desk; pointer and rect values arrive in screen pixels, so divide by it */
   const zoom = () => parseFloat(getComputedStyle(root).zoom) || 1;
-  const place = (el, r) => Object.assign(el.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
-  function slotRect(c) {
-    const v = vp.getBoundingClientRect(), r = root.getBoundingClientRect(), ws = S.ws.find((w) => w.cols.includes(c)) || W(), z = zoom();
-    return { left: (v.left - r.left) / z + c.x - ws.cam, top: (v.top - r.top) / z + (c.y ?? S.gap), width: c.px, height: c.ph ?? S.H - 2 * S.gap };
-  }
-  function screenRect() { const b = S.phone ? 6 : opts.bezel ?? 12; return { left: b, top: b, width: root.clientWidth - 2 * b, height: root.clientHeight - 2 * b }; }
-  /* put a window back in its strip once it is out of fullscreen */
-  function land(c) {
-    clearTimeout(c.back);
-    c.kiosk = false;
-    c.el.classList.remove("kiosk");
-    Object.assign(c.el.style, { left: "", top: "" });
-    S.ws.find((w) => w.cols.includes(c)).strip.appendChild(c.el);
+  /* the window is an ordinary tiled one again. `snap` puts it straight in its place, without the rest of its way back */
+  function land(snap) {
+    const { el } = out;
+    turn++; out = null;
+    if (snap) el.style.transition = "none";
+    el.classList.remove("kiosk"); root.classList.remove("lifted");
+    if (snap) { layout(); void el.offsetWidth; el.style.transition = ""; }
   }
   /* take a window out of fullscreen now, or finish its way back, before it moves somewhere else */
-  function unfull(c) { if (kc === c) fullscreen(false, true); else if (c.kiosk) land(c); }
+  function unfull(c) { if (kc === c) fullscreen(false, true); else if (out === c) land(true); }
   /* `instant` lands the window before returning and leaves the update() to the caller */
   function fullscreen(v, instant) {
     const on = v ?? !kc;
@@ -295,19 +319,16 @@ function Niri(opts) {
       const c = F(); if (!c) return;
       if (S.overview) toggleOverview(false);
       hot = null;
-      kc = c;
-      /* still on its way back: turn it round from where it is */
-      if (c.kiosk) clearTimeout(c.back);
-      else {
-        c.kiosk = true;
-        place(c.el, slotRect(c));
-        c.el.style.transform = "none";
-        KL.appendChild(c.el);
-        c.el.classList.add("kiosk");
-      }
-      root.classList.add("kiosk-on");
-      void c.el.offsetWidth;
-      place(c.el, screenRect());
+      dropHold();
+      if (out && out !== c) land(true);
+      /* still on its way back: it turns round from where it is */
+      turn++;
+      const { strip } = homeOf(c);
+      /* the shade starts clear in its new strip, so that it still fades in */
+      if (KL.parentNode !== strip) { strip.appendChild(KL); void getComputedStyle(KL).backgroundColor; }
+      kc = out = c;
+      c.el.classList.add("kiosk"); root.classList.add("kiosk-on", "lifted");
+      layout();
       reach();
       c.el.focus({ preventScroll: true });
       if (c.spec.onFullscreen) c.spec.onFullscreen(true, c);
@@ -315,9 +336,14 @@ function Niri(opts) {
     } else if (!on && kc) {
       const c = kc; kc = null;
       root.classList.remove("kiosk-on");
+      if (instant) land(true);
+      else {
+        layout();
+        /* land once the browser has drawn the whole way back, not after a fixed time: a busy computer can still be at the start of it by then */
+        const mine = ++turn, moves = c.el.getAnimations().filter((a) => a instanceof CSSTransition);
+        Promise.allSettled(moves.map((a) => a.finished)).then(() => { if (mine === turn) { land(); update(true); } });
+      }
       reach();
-      if (instant) land(c);
-      else { place(c.el, slotRect(c)); c.back = setTimeout(() => { land(c); update(); }, dur()); }
       if (c.spec.onFullscreen) c.spec.onFullscreen(false, c);
     }
   }
@@ -379,7 +405,7 @@ function Niri(opts) {
       c.el.classList.remove("floating", "away", "float-top");
       Object.assign(c.el.style, { width: "", height: "" });
       const ws = W(), at = ws.cols.length ? ws.focus + 1 : 0;
-      ws.cols.splice(at, 0, c); ws.focus = at; ws.strip.appendChild(c.el);
+      ws.cols.splice(at, 0, c); ws.focus = at; seat(ws);
       update();
     } else {
       unfull(c);
@@ -445,8 +471,11 @@ function Niri(opts) {
     });
   }
 
-  function update() {
+  /* `calm` is for a redraw that opened and switched nothing, such as new colours or a new size: whatever has the keyboard keeps it, a button in the bar included */
+  function update(calm) {
     if (kc && F() !== kc) fullscreen(false, true);
+    /* a window still shrinking back stays with its workspace when the visitor moves on */
+    else if (out && !W().cols.includes(out)) land(true);
     const before = document.activeElement;
     layout();
     layoutFloats();
@@ -460,13 +489,14 @@ function Niri(opts) {
     /* the focused tiled window has changed, so that is the one in use now; an empty workspace has none to change to */
     if (c !== seen) { seen = c; if (c) hot = null; }
     const on = active();
-    if (on && !idle && !popped() && !S.overview && !on.el.contains(a) && !a.closest("[data-keep-focus]") && !isTyping(a)) { giveKeys(on.kept || on.el); on.kept = null; }
+    if (on && !idle && !popped() && !S.overview && !on.el.contains(a) && !a.closest("[data-keep-focus]") && !isTyping(a) && !(calm && a !== document.body)) { giveKeys(on.kept || on.el); on.kept = null; }
     if (c && c.spec.onFocus) c.spec.onFocus(c);
     syncDock();
     listeners.forEach((f) => f(api));
   }
-  function toggleOverview(v) { S.overview = v ?? !S.overview; update(); }
-  addEventListener("resize", () => update());
+  /* a fullscreen window would cover the overview, so it goes back to its place first */
+  function toggleOverview(v) { const on = v ?? !S.overview; if (on && out) unfull(out); S.overview = on; update(); }
+  addEventListener("resize", () => update(true));
   /* the space can also change size without the browser window doing so: the bar slides when it is attached or detached, and after a rotation. Follow it, so the windows always fill it */
   new ResizeObserver(() => { if (vp.clientWidth === S.W && vp.clientHeight === S.H) return; layout(); layoutFloats(); reach(); }).observe(vp);
   /* reaching a window with Tab counts as using it, and slides a partly visible one into view */
@@ -665,7 +695,9 @@ function Niri(opts) {
   let acc = 0, lastWheel = 0, lastEvt = 0, edge = 0, edgeT = 0, fresh = false;
   vp.addEventListener("click", (e) => { if (S.overview && !e.target.closest(".ws")) toggleOverview(false); });
   let oAcc = 0, oLast = 0;
+  /* a fullscreen window has the screen to itself, so scrolling, swiping, and dragging in it never move the desk behind it (`kc` below) */
   vp.addEventListener("wheel", (e) => {
+    if (kc) return;
     if (S.overview) {
       /* over a workspace: slide its windows along, like H and L; anywhere else: step between workspaces */
       e.preventDefault();
@@ -709,7 +741,7 @@ function Niri(opts) {
   const finger = (list) => [...list].find((t) => t.identifier === tid);
   vp.addEventListener("touchstart", (e) => {
     /* phones reuse a finger's number once it has lifted, so one that lands with the old number is a new finger */
-    if (S.overview || (tid !== null && finger(e.touches) && !finger(e.changedTouches))) return;
+    if (kc || S.overview || (tid !== null && finger(e.touches) && !finger(e.changedTouches))) return;
     /* the last swipe never ended, because the page dropped what the finger was on */
     if (strip) { letGo(); update(); }
     const t = e.changedTouches[0]; tid = t.identifier; tx = t.clientX; ty = t.clientY; lock = t.target.closest(".float-layer, input[type=range]") ? "off" : null;
@@ -743,7 +775,7 @@ function Niri(opts) {
   });
   const hoverOff = () => { clearTimeout(hoverT); hoverSide = 0; glow(0); };
   vp.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" || e.buttons || S.overview || S.phone || grab) { if (hoverSide) hoverOff(); return; }
+    if (e.pointerType !== "mouse" || e.buttons || S.overview || S.phone || grab || kc) { if (hoverSide) hoverOff(); return; }
     const r = vp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     /* only the middle three fifths of the screen height counts, and never a title bar, so reaching for a close button does not scroll the desk */
     const side = e.target.closest(".float-layer, .tb") || y < 0.2 || y > 0.8 ? 0 : x < 0.05 ? -1 : x > 0.95 ? 1 : 0;
@@ -757,7 +789,7 @@ function Niri(opts) {
   let grab = null, holdT = 0;
   const HOLD = 280;
   vp.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "mouse" || e.button !== 0 || S.overview || !W().cols.length) return;
+    if (e.pointerType !== "mouse" || e.button !== 0 || kc || S.overview || !W().cols.length) return;
     if (e.target.closest("input, textarea, select, iframe, .rz, .float-layer, .tb button")) return;
     const inside = !!e.target.closest(".wb");
     grab = { x: e.clientX, y: e.clientY, on: false, ready: !inside, z: zoom() };
@@ -778,7 +810,9 @@ function Niri(opts) {
   });
   /* once a hold has started a grab, stop the browser selecting text or dragging pictures instead */
   addEventListener("selectstart", (e) => { if (grab && grab.ready) e.preventDefault(); });
-  addEventListener("pointercancel", () => { if (!grab) return; clearTimeout(holdT); grab = null; root.classList.remove("grab-ready", "grabbing"); letGo(); update(); });
+  /* forget a swipe, a drag, or a resting mouse that is still going; follow it with something that lays the desk out */
+  function dropHold() { hoverOff(); clearTimeout(holdT); tid = lock = grab = null; root.classList.remove("grab-ready", "grabbing"); letGo(); }
+  addEventListener("pointercancel", () => { if (!grab) return; dropHold(); update(); });
   addEventListener("pointerup", (e) => {
     const g = grab; grab = null;
     clearTimeout(holdT); root.classList.remove("grab-ready");
@@ -812,10 +846,10 @@ function Niri(opts) {
   function colOf(el) { const w = el && el.closest && el.closest(".win"); if (!w) return null; for (const ws of S.ws) { const c = ws.cols.find((c) => c.el === w); if (c) return c; } return S.floats.find((c) => c.el === w) || null; }
   function select(c) { if (!c) return; const hit = find(c.key); if (hit) { S.cur = hit[0]; S.ws[hit[0]].focus = hit[1]; update(); } else if (S.floats.includes(c)) { front(c); update(); } }
   Object.assign(api, {
-    S, open, close, focusCol, focusTo, moveCol, moveToWs, cycleWidth, maximise, centre, ws, gotoWs, find, colOf, select, togglePin, widthLabel: (c) => WLABEL[c.w],
+    S, open, close, focusCol, focusTo, moveCol, moveToWs, cycleWidth, maximise, centre, ws, gotoWs, find, get, onScreen, colOf, select, togglePin, widthLabel: (c) => WLABEL[c.w],
     fullscreen, isFullscreen: () => !!kc, openFloat, toggleFloat, closeFloat, floats: () => S.floats,
-    setGap: (n) => { opts.gap = n; update(); },
-    overview: toggleOverview, launcher, hotkeys, popup, popped, giveKeys, toast, update,
+    setGap: (n) => { opts.gap = n; update(true); },
+    overview: toggleOverview, launcher, hotkeys, popup, popped, giveKeys, toast, update: () => update(true),
     onChange: (f) => listeners.push(f), focused: F, current: W, root, vp,
   });
   opts.workspaces.forEach((w, i) => (w.open || []).forEach((id) => open(id, { ws: i, silent: true, end: true })));

@@ -71,7 +71,7 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--fg); -we
 .t-out { flex: 1; }
 .t-line { white-space: pre-wrap; word-break: break-word; }
 .t-row { display: flex; gap: 8px; align-items: baseline; }
-.t-row input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; outline: none; caret-color: var(--a1); }
+.t-row input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; caret-color: var(--a1); border-radius: calc(var(--r, 8px) * .4); }
 .fetch { margin: 0; white-space: pre; overflow-x: auto; }
 .p-tile { display: grid; width: 100%; text-align: left; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; background: none; }
 .p-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
@@ -86,7 +86,7 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--fg); -we
 .r-v { font-variant-numeric: tabular-nums; text-align: right; }
 .lab li { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 :focus-visible { outline: 2px solid var(--ring, var(--a2)); outline-offset: 2px; }
-.win:focus-visible { outline: none; }
+.win:focus-visible, .hk-box:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
 }

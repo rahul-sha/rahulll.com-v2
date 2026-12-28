@@ -72,6 +72,11 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-28: `playwright` has no install script, so `npm ci` and Vercel's build never download a browser; only `npx playwright install` does. After raising its version, run that once on this computer too, since each version wants its own Chromium.
 - 2026-12-28: scripts and stylesheets carry `?v=<hash of the file>`, not the version, because a save from `/admin` changes `content.js` without raising the version. `vercel.json` caches them for a year only when `?v=` is there.
 - 2026-12-28: framed sites run in a sandbox, and `frame_needs` in `content/sites/` adds what one breaks without. The Aperture needs `storage` (`allow-same-origin`): the browser otherwise gives it no address of its own (origin `null`), and its photos are refused. aanchalll.com needs `downloads`: its CV is a PDF, which phones and headless Chromium download instead of showing. Before framing a new site, press its buttons in the preview, not only look at it.
+- 2026-12-28: `reach()` in `engine.js` is the one place that marks what is off screen as `inert`, and `update()` runs it. An inert window ignores clicks as well as keys, so in the Overview only the windows' contents are inert, never the windows. A text box that goes out of sight is remembered (`kept`) and gets the keyboard back with its window.
+- 2026-12-28: a pop-up that covers the desk must register with `wm.popup(el, first)`; the keydown handler asks `popped()` before running any shortcut. Never give a pop-up its own Esc handler on an input: it stops working once the keyboard leaves that input.
+- 2026-12-28: a slider and a tick box are `<input>` too, so `isTyping()` means text boxes only, and `needsKey()` lists the keys a control keeps. A panel that redraws itself, such as Appearance, must put the keyboard back on the new copy of the button.
+- 2026-12-28: no window takes the keyboard until the first key or click (`idle` in `engine.js`); otherwise the first Tab would start inside About and miss the skip link.
+- 2026-12-28: a 2 px ring measures about 1.2 px at the 85 percent scale, because the browser rounds it to whole screen pixels. That is not a bug.
 
 ## Open items worth knowing
 

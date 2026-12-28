@@ -57,6 +57,10 @@ body { font: 15px/1.55 var(--ui); background: var(--bg); }
 #wall { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 #desk > .bar, #desk > .viewport, #desk > .dock { position: relative; z-index: 1; }
 #desk > .bar { z-index: 2; }
+/* the skip link waits above the screen until Tab reaches it */
+.skip { position: absolute; z-index: 72; left: 14px; top: max(12px, env(safe-area-inset-top)); translate: 0 -80px; padding: 10px 16px; border-radius: calc(var(--r) * .8); background: var(--a2); color: var(--on-a); font: 700 14px var(--ui); text-decoration: none; box-shadow: 0 10px 30px rgb(0 0 0 / .28); }
+.skip:focus { translate: 0 0; }
+.skip:focus-visible { outline-color: var(--fg); }
 .launcher, .hotkeys, .session { z-index: 50; }
 
 /* bar */
@@ -202,7 +206,9 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 /* launcher, hotkeys, toasts, session menu */
 .launcher, .hotkeys, .session { background: rgba(7, 7, 34, .35); backdrop-filter: blur(3px); }
 .ln-box, .hk-box, .ss-box { background: var(--surf); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; box-shadow: 0 30px 70px -30px rgba(0,0,0,.7); }
-.ln-box input { padding: 12px 14px; border-radius: calc(var(--r) * .8); border: 0; background: var(--surf2); color: var(--fg); font-size: 16px; outline: none; margin-bottom: 8px; }
+.ln-box input { padding: 12px 14px; border-radius: calc(var(--r) * .8); border: 0; background: var(--surf2); color: var(--fg); font-size: 16px; margin-bottom: 8px; }
+/* the ring sits inside the box, whose scrolling edge would cut it off outside */
+.ln-box input:focus-visible { outline-offset: -2px; }
 .ln-list li { padding: 9px 12px; border-radius: calc(var(--r) * .6); font-weight: 600; }
 .ln-list li.sel { background: var(--a2); color: var(--on-a); }
 .ln-list li.sel .ln-h { color: var(--on-a); }
@@ -459,6 +465,7 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
 </head>
 <body>
 <div id="desk" class="preboot">
+  <a class="skip" id="skip" href="#windows">Skip to the windows</a>
   <canvas id="wall" aria-hidden="true"></canvas>
   <header class="bar">
     <div class="grip" aria-hidden="true" title="Drag to move the rail"><svg viewBox="0 0 18 8" fill="currentColor"><circle cx="3" cy="2" r="1.5"/><circle cx="9" cy="2" r="1.5"/><circle cx="15" cy="2" r="1.5"/><circle cx="3" cy="6" r="1.5"/><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/></svg></div>
@@ -477,10 +484,10 @@ h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: u
       <button type="button" class="ib" data-theme-toggle aria-label="Switch light or dark" title="Light or dark">${ICON.moon}</button>
     </div>
   </header>
-  <main class="viewport" aria-label="Windows"></main>
+  <main class="viewport" id="windows" aria-label="Windows"></main>
   <nav class="dock" aria-label="Dock"></nav>
   <div class="session" hidden>
-    <div class="ss-box" role="dialog" aria-label="Session menu">
+    <div class="ss-box" role="dialog" aria-modal="true" aria-label="Session menu">
       <button type="button" data-s="lock">${ICON.about}Lock</button>
       <button type="button" data-s="suspend">${ICON.moon}Suspend</button>
       <button type="button" data-s="reboot">${ICON.work}Reboot</button>

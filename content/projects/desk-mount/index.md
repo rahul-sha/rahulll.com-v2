@@ -5,10 +5,12 @@ stage: design
 image: hero.webp
 caption: The revised mount, rendered in Fusion 360
 flagship: false
+start_open: false
 order: 5
+year: '2022'
 role: Concept and mechanism revision
 team: Solo, for a client
-outcome: "The desk board folds without hitting the seat arm"
+outcome: The desk board folds without hitting the seat arm
 tools:
   - Fusion 360 CAD
   - Motion studies

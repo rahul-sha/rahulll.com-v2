@@ -68,6 +68,8 @@ function Niri(opts) {
   function open(x, o = {}) {
     const spec = specOf(x);
     const fl = S.floats.find((c) => c.key === spec.key);
+    /* a floating window shows above the desk but below a fullscreen window, so end fullscreen first, as opening a tiled window does; `behind` is for one that opens by itself */
+    if ((fl || spec.floating || o.floating) && kc && !o.behind) fullscreen(false, true);
     if (fl) { if (!fl.float.sticky) fl.float.ws = S.cur; front(fl); update(); return fl; }
     if (spec.floating || o.floating) return openFloat(spec);
     const hit = find(spec.key);
@@ -112,6 +114,7 @@ function Niri(opts) {
   function moveToWs(d) {
     const from = W(), c = F(), t = S.cur + d;
     if (!c || t < 0 || t >= S.ws.length) return;
+    unfull(c);
     from.cols.splice(from.focus, 1);
     from.focus = Math.max(0, Math.min(from.focus, from.cols.length - 1));
     const to = S.ws[t];
@@ -126,11 +129,13 @@ function Niri(opts) {
   function close() {
     const ws = W(), c = F();
     if (!c) return;
-    if (c.kiosk) { fullscreen(false, true); }
+    const was = kc === c;
+    /* closing on the way back from fullscreen fades out where it is, so only stop the return */
+    if (was) fullscreen(false, true); else clearTimeout(c.back);
     ws.cols.splice(ws.focus, 1);
     ws.focus = Math.max(0, Math.min(ws.focus, ws.cols.length - 1));
     c.el.classList.add("closing");
-    setTimeout(() => c.el.remove(), reduce() ? 0 : 260);
+    if (was) c.el.remove(); else setTimeout(() => c.el.remove(), reduce() ? 0 : 260);
     if (c.spec.onClose) c.spec.onClose();
     update();
   }
@@ -217,16 +222,32 @@ function Niri(opts) {
     return { left: (v.left - r.left) / z + c.x - ws.cam, top: (v.top - r.top) / z + (c.y ?? S.gap), width: c.px, height: c.ph ?? S.H - 2 * S.gap };
   }
   function screenRect() { const b = S.phone ? 6 : opts.bezel ?? 12; return { left: b, top: b, width: root.clientWidth - 2 * b, height: root.clientHeight - 2 * b }; }
+  /* put a window back in its strip once it is out of fullscreen */
+  function land(c) {
+    clearTimeout(c.back);
+    c.kiosk = false;
+    c.el.classList.remove("kiosk");
+    Object.assign(c.el.style, { left: "", top: "" });
+    S.ws.find((w) => w.cols.includes(c)).strip.appendChild(c.el);
+  }
+  /* take a window out of fullscreen now, or finish its way back, before it moves somewhere else */
+  function unfull(c) { if (kc === c) fullscreen(false, true); else if (c.kiosk) land(c); }
+  /* `instant` lands the window before returning and leaves the update() to the caller */
   function fullscreen(v, instant) {
     const on = v ?? !kc;
     if (on && !kc) {
       const c = F(); if (!c) return;
       if (S.overview) toggleOverview(false);
-      kc = c; c.kiosk = true;
-      place(c.el, slotRect(c));
-      c.el.style.transform = "none";
-      KL.appendChild(c.el);
-      c.el.classList.add("kiosk");
+      kc = c;
+      /* still on its way back: turn it round from where it is */
+      if (c.kiosk) clearTimeout(c.back);
+      else {
+        c.kiosk = true;
+        place(c.el, slotRect(c));
+        c.el.style.transform = "none";
+        KL.appendChild(c.el);
+        c.el.classList.add("kiosk");
+      }
       root.classList.add("kiosk-on");
       void c.el.offsetWidth;
       place(c.el, screenRect());
@@ -236,15 +257,8 @@ function Niri(opts) {
     } else if (!on && kc) {
       const c = kc; kc = null;
       root.classList.remove("kiosk-on");
-      if (!instant) place(c.el, slotRect(c));
-      setTimeout(() => {
-        c.kiosk = false;
-        c.el.classList.remove("kiosk");
-        Object.assign(c.el.style, { left: "", top: "" });
-        const ws = S.ws.find((w) => w.cols.includes(c));
-        if (ws) ws.strip.appendChild(c.el); else c.el.remove();
-        update();
-      }, instant ? 0 : dur());
+      if (instant) land(c);
+      else { place(c.el, slotRect(c)); c.back = setTimeout(() => { land(c); update(); }, dur()); }
       if (c.spec.onFullscreen) c.spec.onFullscreen(false, c);
     }
   }
@@ -295,7 +309,7 @@ function Niri(opts) {
       ws.cols.splice(at, 0, c); ws.focus = at; ws.strip.appendChild(c.el);
       update();
     } else {
-      if (c.kiosk) fullscreen(false, true);
+      unfull(c);
       const ws = S.ws.find((w) => w.cols.includes(c));
       const r = { left: c.x - ws.cam + 30, top: S.gap + 30, width: Math.min(c.px, 460), height: Math.min(S.H - 2 * S.gap - 60, 420) };
       ws.cols.splice(ws.cols.indexOf(c), 1);

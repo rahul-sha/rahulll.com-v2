@@ -452,6 +452,93 @@ test("a floating window answers buttons elsewhere, stops when hidden, and light 
   clean(problems);
 });
 
+/* ---------- the dock menu, Appearance, and the launcher: mistakes fixed in version 1.2.9 ---------- */
+/* the button marked as chosen in Appearance for each setting, and what the browser has saved */
+const chosen = (page, ...ks) => page.evaluate((all) => all.map((k) => [...document.querySelectorAll(`.rice .seg .on[data-k="${k}"]`)].map((b) => b.dataset.v).join()), ks);
+const kept = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rice-a")));
+const dockMenu = async (page, button) => { await page.locator(button).click({ button: "right" }); await settled(page); return page.locator(".cmenu button, .cmenu .cm-h").evaluateAll((els) => els.map((el) => el.querySelector("span:nth-of-type(2)")?.textContent ?? el.textContent)); };
+
+test("every dock button has a right-click menu, and its choices show in Appearance", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: QUICK });
+  const both = ["Hide dock labels", "Auto-hide the dock"];
+  assert.deepEqual(await dockMenu(page, ".dk-over"), ["Overview", "Open", ...both]);
+  await press(page, "Escape", "2");
+  const project = ".dk-g.current .dk-tmp", key = await page.locator(project).first().getAttribute("data-app");
+  assert.deepEqual((await dockMenu(page, `.dk[data-app="${key}"]`)).slice(1), ["Show window", "Close", ...both], "a project's button");
+  await page.getByRole("menuitem", { name: "Close" }).click(); await settled(page);
+  assert.equal((await win(page, key)).count, 0, "Close closes that project");
+  await press(page, "s");
+  await dockMenu(page, '.dk[data-app="projects"]');
+  await page.getByRole("menuitem", { name: "Hide dock labels" }).click();
+  await dockMenu(page, '.dk[data-app="projects"]');
+  await page.getByRole("menuitem", { name: "Auto-hide the dock" }).click();
+  assert.deepEqual(await chosen(page, "labels", "dock"), ["icons", "autohide"]);
+  assert.equal(await page.locator("#desk").evaluate((el) => el.classList.contains("dock-hide")), true, "the dock hides");
+  clean(problems);
+});
+
+test("saved settings the site does not know are mended", async (t) => {
+  /* the first two are what the dock menu saved up to version 1.2.8 */
+  const { page, problems } = await desk(t, { still: true, saved: { ...QUICK, dock: "auto", labels: "hidden", wall: "gone", motion: "gone", open: "constructor", ring: "a9", blur: "lots", scale: 75, clock: "24" } });
+  await press(page, "s");
+  assert.deepEqual(await chosen(page, "dock", "labels", "motion", "open", "scale", "clock"), ["autohide", "icons", "smooth", "unfold", "75", "24"], "old words are translated, unknown ones become the default, and the rest stay");
+  const { wall, ring, blur } = await kept(page);
+  assert.deepEqual([wall, ring, blur], ["aurora", "a2", 25]);
+  clean(problems);
+});
+
+test("Reset puts every Appearance setting back, and a preset still keeps the visitor's own", async (t) => {
+  const own = { mode: "light", scale: 75, clock: "24", labels: "icons", dockWs: "all", intro: "off" };
+  const { page, problems } = await desk(t, { still: true, saved: { ...own, bar: "attached", dock: "autohide", wall: "dunes", gap: 30 } });
+  await press(page, "s");
+  await page.locator('.rice [data-preset="rose"]').click(); await settled(page);
+  assert.deepEqual(await page.evaluate((ks) => Object.fromEntries(ks.map((k) => [k, R[k]])), Object.keys(own)), own, "a preset leaves these alone");
+  await page.locator("#rice-reset").click(); await settled(page);
+  assert.deepEqual(await kept(page), await page.evaluate(() => ({ ...BASE, preset: "rahul" })));
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+  clean(problems);
+});
+
+test("an uploaded wallpaper that cannot be saved says so, and the next visit has the default", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: { ...QUICK, wall: "custom", scheme: "wallpaper" } });
+  const { wall, scheme } = await kept(page);
+  assert.deepEqual([wall, scheme], ["aurora", "everforest"], "a look whose picture is gone goes back to the default");
+  await press(page, "s");
+  const upload = async () => { await page.locator("#rice-file").setInputFiles(path.join(ROOT, "content/about/portrait.jpg")); return page.locator(".toast strong").last().textContent(); };
+  assert.equal(await upload(), "Wallpaper set");
+  assert.ok(await page.evaluate(() => localStorage.getItem("rice-a-img")), "with room, it is saved");
+  await page.locator(".toast").waitFor({ state: "detached" });
+  /* fill the storage to the last character, with the first picture still in it */
+  await page.evaluate(() => { localStorage.setItem("rice-a-img", "x"); for (let n = 2 ** 22, i = 0; n >= 1; n = Math.floor(n / 2)) try { for (;;) localStorage.setItem("fill" + i++, "x".repeat(n)); } catch (_) {} });
+  assert.match(await upload(), /for this visit only/);
+  assert.equal(await page.evaluate(() => localStorage.getItem("rice-a-img")), null, "the picture before it does not come back instead");
+  clean(problems);
+});
+
+test("the clock opens and closes the control centre on every tap, and still counts to five", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: QUICK });
+  const clock = page.locator("#clock"), open = () => page.locator("#cc").isVisible();
+  await clock.click();
+  assert.equal(await open(), true);
+  await clock.click();
+  assert.equal(await open(), false, "a quick second click closes it");
+  for (let i = 0; i < 3; i++) await clock.click();
+  await page.locator(".toast", { hasText: "Cycle time" }).waitFor();
+  clean(problems);
+});
+
+test("the launcher finds Terminal and single prints", async (t) => {
+  const { page, problems } = await desk(t, { still: true, saved: QUICK });
+  const find = async (words) => { await press(page, "d"); await page.keyboard.type(words); await press(page, "Enter"); };
+  await find("terminal");
+  assert.equal((await keys(page)).on, "t-in", "Terminal opens with the keyboard in it");
+  await press(page, "Escape");
+  const { id, title } = await page.evaluate(() => PRINTS[0]);
+  await find(title);
+  assert.deepEqual(await win(page, "print-" + id), { count: 1, floating: false, fullscreen: false, seen: true });
+  clean(problems);
+});
+
 /* ---------- what is inside: content, live sites, and file names ---------- */
 test("plain text from content shows as typed, and build-made HTML is not escaped twice", async (t) => {
   /* every plain field gets a tag and an ampersand; every HTML field gets a ready-made one */
@@ -481,6 +568,11 @@ test("plain text from content shows as typed, and build-made HTML is not escaped
       links: [...document.querySelectorAll('.about-links a, .pr-grid a, .print .r-dl a')].filter((a) => !a.getAttribute("href").endsWith('?a=1&amp;b="2')).map((a) => a.getAttribute("href")),
     };
   });
+  /* the Guide shows one hint at a time; the one for 3D prints names the printer */
+  await page.evaluate(() => wm.open("prints"));
+  const hint = page.locator(guide + " .gd-h");
+  assert.match(await hint.textContent(), /<i class="leak">x<\/i> &amp; "y" & z/, "the Guide shows the printer as typed");
+  assert.equal(await hint.locator(".leak").count(), 0);
   assert.deepEqual(seen.leaks, [], "tags typed into plain fields must show as text");
   assert.deepEqual(seen.twice, [], "text escaped twice shows codes such as &amp;");
   assert.deepEqual(seen.links, [], "link addresses keep every character");

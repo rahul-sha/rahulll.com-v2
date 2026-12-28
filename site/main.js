@@ -34,7 +34,7 @@ const wm = Niri({
   dock: WORKSPACES.map((w, i) => ({ name: w.name, ws: i, items: w.open.filter((x) => typeof x === "string") }))
     .concat({ name: "Anywhere", items: ["contact", "settings"] }),
   workspaces: WORKSPACES,
-  launcherExtras: (api) => deskExtras().concat(siteExtras(api), projectExtras(api), riceExtras()),
+  launcherExtras: (api) => deskExtras().concat(siteExtras(api), projectExtras(api), printExtras(api), riceExtras()),
   extraKeys: [["E", "Session menu"], ["S", "Appearance settings"], ["W", "Next wallpaper"], ["P", "Next preset"], ["G", "Show or hide the guide"], ["M", "Play or pause music"], ["Shift + M", "Next track"], ["N", "Control centre"]],
   keys: { KeyE: () => session(true), KeyS: () => wm.open("settings"), KeyW: () => nextWall(), KeyP: () => nextPreset(), KeyG: () => toggleGuide(), KeyM: (a, e) => (e.shiftKey ? player.next() : player.toggle()), KeyN: () => cc() },
   eggs: [
@@ -76,7 +76,7 @@ const tick = () => {
 window.tickClock = tick;
 tick(); setInterval(tick, 15000);
 let taps = 0, tapT;
-clock.onclick = () => { taps++; if (taps === 1) cc(); clearTimeout(tapT); tapT = setTimeout(() => (taps = 0), 1200); if (taps === 5) { taps = 0; wm.toast("Cycle time", "Five taps in under a second. You would make a fine CNC operator."); } };
+clock.onclick = () => { taps++; cc(); clearTimeout(tapT); tapT = setTimeout(() => (taps = 0), 1200); if (taps === 5) { taps = 0; wm.toast("Cycle time", "Five taps in under a second. You would make a fine CNC operator."); } };
 
 /* session menu */
 const ss = document.querySelector(".session");

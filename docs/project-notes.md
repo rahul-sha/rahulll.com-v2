@@ -21,16 +21,6 @@ This file replaces the project memory the work had in the Claude app. Since 25th
 - Never delete a row otherwise. A full check-up writes `Last full check-up: YYYY-MM-DD` at the top of the doc.
 - If the Claude Docs tools are not available in a session, say so and give Rahul the exact rows to paste.
 
-## Trilium pages (sync after a merged change to the build or the design)
-
-Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk portfolio)" R0eWecilrwbq.
-
-- Build map: render 99WmKPj00FDY, HTML note 35MTQvMz0Zm2, text copy UqtA7sJGlXLr (last rewritten in full after PR 34, with a dated section at its end for each sync since).
-- Design system: render ILHEBA4UeF6x, HTML note dibo7Xx9ysJn, text copy 8mn5BffaXBBd.
-- All four were last synced on 2026-12-28, after PR 51 (design system 2.5). Change this line with each sync.
-- Shared viewer PageViewer Qm19610ZyYi0 is already attached to both renders; no manual step needed.
-- Edit HTML notes with exact snippets (`edit_note_content`), using `get_note_content` as the base, since local copies go stale.
-
 ## Decisions Rahul made (newest last)
 
 - 2026-10-30: Noctalia desk direction; workspace switcher with icons, names, and a colour each; dock shows only the current workspace's icons; smaller UI scale for a bigger-screen feel.
@@ -50,6 +40,7 @@ Under "Vibe Coding Projects" (GkKKycAIkwq9), project note "rahulll.com (Desk por
 - 2026-12-25: rahulsharma@outlook.sg is public on the site; "Open to" names new roles, freelance CAD and CAM work, and a chat; the Aquifer Labs entry is the internship line.
 - 2026-12-28: no Back and Forward buttons in site windows, since they could never work. A plan of seven pull requests clears the bug tracker; the smoke test is the first.
 - 2026-12-28: Reset to default in Appearance resets everything, light or dark included; a preset still keeps mode, labels, intro, dock groups, scale, and clock. An uploaded picture is left in the browser, unused.
+- 2026-12-29: project pages are no longer copied to Trilium.
 
 ## Traps and how-tos
 

@@ -2,7 +2,7 @@
 
 Made from: 2026-12-25, commit 3a74590 (after pull request 43)
 
-Version 2.10, 28 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it, the Claude Doc, and the Trilium page in step.
+Version 2.10, 28 December 2026. Copied into the repo on 16 November 2026 from the [design system Claude Doc](https://claude.ai/artifact/5YqBNXspb4y2adDMXKdqMS). This file is now the copy Claude reads; when the design changes, update it and the Claude Doc in step.
 
 ## Purpose and scope
 

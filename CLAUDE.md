@@ -32,7 +32,6 @@ It shows his engineering work (Make, Design, Simulate, Test) and what he does of
 - `build/build.js` is the whole pipeline; it stamps each script and stylesheet in `index.html` with its contents (`?v=`), so `vercel.json` can cache them for a year. A new content kind needs code there and a renderer in `render.js`.
 - `docs/project-notes.md` holds decisions, traps, and links that earlier threads learned: read it before starting, and add a dated line for each lasting fact in the same pull request. `docs/handoff/t3-code.md` says how the work runs in T3 Code.
 - `docs/design-system.md` is the look, `docs/roadmap.md` the plan, and `AGENTS.md` points other agents here.
-- Trilium (Vibe Coding Projects) keeps copies of the "Build map" and "Design system" pages; sync them with the `trilium-project-docs` skill after a merged change to the build or the design.
 
 ## Data and safety
 
